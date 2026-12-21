@@ -1,15 +1,25 @@
 # Roadmap
 
-Legend: **done** / **next** / **planned**. No dates are promised.
+## Release blockers
 
-| Phase | Items | Status |
-|---|---|---|
-| 0.3 Trustworthy core | install fix, formula audit, tests, CI, release workflow | done |
-| 0.3.3 Quality | DuPont, ROIC, FCF, CCC in engine; show in CLI + reports | engine done, display next |
-| 0.4 Providers | `DataProvider` interface; yfinance adapter; SEC EDGAR (US) adapter; CSV/Excel import; provider-reconciliation notes | planned |
-| 0.5 Valuation | DCF with explicit, user-editable assumptions and sensitivity table; no hidden defaults | planned |
-| 0.6 Screening and portfolio | screen on any metric; portfolio-level aggregates | planned |
-| 0.7 Reports and web | redesigned HTML report, PDF export, Streamlit app polish, product site | planned |
-| 1.0 | stable public API (`isoline.sdk`), semver guarantees, docs, 100+ golden tests | planned |
+1. Validate the provider contracts on consented, dated fixtures. Include mixed reporting currencies,
+   revised SEC filings, short fiscal years and companies whose quote unit is a currency subdivision.
+   Confirm the optional FMP plan, authentication and supported statement fields.
+2. Verify two additional model input sets before assigning scores. Ohlson (1980) needs the
+   correctly rebased GNP price-level index and funds from operations. Operating cash flow is not
+   an automatic substitute. Mohanram (2005) needs comparable industry-year medians, quarterly
+   variability and separately disclosed advertising and R&D. A hand-picked list of two companies
+   cannot stand in for the industry. Neither score is emitted in this preview.
+3. Verify per-metric source periods across all legacy exports, improve the reasons for unavailable
+   ratios, and validate auditor changes against filing disclosures. Test coverage and accessibility
+   on the full operating-system matrix remain release gates.
+4. Run the [release checklist](release-process.md) and verify the public deployments.
 
-Growth plan: see the [growth plan](growth-roadmap.md) and `docs/internal/business-strategy.md`. Downloads targets are aspirations, not forecasts.
+## After the data checks
+
+- Add independently licensed index membership with effective dates. Today the CLI accepts
+  user-maintained lists and named example groups.
+- Extend keyboard-first TUI views to peers, saved watchlists and screening.
+- Add sector-specific models only when providers supply bank capital, net interest and REIT adjustments.
+- Evaluate dividend and earnings-power models before introducing Monte Carlo distributions.
+- Consider portfolio weighting and a local-only HTTP API once the SDK contracts stabilize.

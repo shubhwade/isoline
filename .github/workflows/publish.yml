@@ -1,51 +1,52 @@
-name: Publish to PyPI
-# Triggered by pushing a tag such as v0.3.0. The `pypi` environment can be set
-# to "Required reviewers" in the repo settings so a human approves every release.
-# Emergency stop: set the repository variable RELEASES_DISABLED=true (Settings ->
-# Secrets and variables -> Actions -> Variables). See docs/project/release-process.md.
+name: Signed release
 on:
   push:
-    tags: ["v*"]
-
+    tags: ['v*']
 permissions:
-  contents: read   # jobs that need more ask for it themselves
-
+  contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
     if: ${{ vars.RELEASES_DISABLED != 'true' }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
-      - name: Tag must match package version
+          python-version: '3.12'
+      - name: Require a verified annotated version tag on main
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          PKG=$(python -c "import re,pathlib;print(re.search(r'__version__ = \"(.+?)\"', pathlib.Path('isoline/__init__.py').read_text()).group(1))")
-          if [ "v$PKG" != "${GITHUB_REF_NAME}" ]; then echo "Tag ${GITHUB_REF_NAME} != package v$PKG"; exit 1; fi
-      - name: Version must not already exist on PyPI
-        run: |
-          PKG="${GITHUB_REF_NAME#v}"
-          CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://pypi.org/pypi/isoline/${PKG}/json")
-          if [ "$CODE" = "200" ]; then echo "isoline $PKG is already on PyPI; published versions are never overwritten. Bump the version."; exit 1; fi
+          set -euo pipefail
+          version=$(python -c 'import isoline; print(isoline.__version__)')
+          test "v$version" = "$GITHUB_REF_NAME"
+          git merge-base --is-ancestor HEAD origin/main
+          tag=$(git rev-parse "refs/tags/$GITHUB_REF_NAME^{tag}")
+          gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag" --jq '.verification.verified' | grep -x true
+          for package in isoline telmus; do
+            status=$(curl -sS -o /dev/null -w "%{http_code}" "https://pypi.org/pypi/$package/$version/json")
+            test "$status" = 404
+          done
       - run: python -m pip install -e ".[dev]"
-      - run: ruff check isoline tests && mypy && pytest
-      - run: python -m build
-      - run: python -m twine check dist/*
+      - run: ruff check isoline tests && mypy --strict isoline && bandit -q -r isoline -ll && pytest --cov=isoline.core --cov-fail-under=90
+      - run: mkdocs build --strict
+      - run: |
+          python -m build
+          python -m build legacy/telmus-shim --outdir "$PWD/dist"
+          python -m twine check --strict dist/*
       - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
-
-  publish:
+  test-index:
     needs: build
     runs-on: ubuntu-latest
-    environment: pypi
+    environment: testpypi
     permissions:
-      contents: write
-      id-token: write   # lets PyPI Trusted Publishing work when no API token secret is set
+      id-token: write
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -53,28 +54,87 @@ jobs:
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
-          skip-existing: false
-      - name: GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --title "${GITHUB_REF_NAME}" --generate-notes
-
-  smoke-test:
-    needs: publish
+          repository-url: https://test.pypi.org/legacy/
+  verify-test:
+    needs: test-index
     runs-on: ubuntu-latest
-    permissions: {}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
-      - name: Install the published release in a clean venv
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Fetch the staged wheels only and verify them against the build
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          python -m venv "$RUNNER_TEMP/smoke"
-          for i in 1 2 3 4 5 6; do
-            "$RUNNER_TEMP/smoke/bin/pip" install "isoline==${VERSION}" && break
-            echo "PyPI index not updated yet; retry $i"; sleep 20
+          version="${GITHUB_REF_NAME#v}"
+          for attempt in {1..6}; do
+            python -m pip download --no-deps --only-binary=:all: --index-url https://test.pypi.org/simple/ -d staged "isoline==$version" "telmus==$version" && break
+            sleep 20
           done
-          "$RUNNER_TEMP/smoke/bin/isoline" --version | grep -F "${VERSION}"
-          "$RUNNER_TEMP/smoke/bin/isoline" --help > /dev/null
+          for wheel in dist/*.whl; do cmp "$wheel" "staged/$(basename "$wheel")"; done
+          python -m venv "$RUNNER_TEMP/stage"
+          bin="$RUNNER_TEMP/stage/bin"
+          "$bin/python" -m pip install staged/*.whl
+          "$bin/telmus" --version
+          "$bin/python" .github/scripts/smoke.py --budget
+  publish:
+    needs: verify-test
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+  verify-production:
+    needs: publish
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          python -m venv "$RUNNER_TEMP/smoke"
+          bin="$RUNNER_TEMP/smoke/bin"
+          if [ "$RUNNER_OS" = Windows ]; then bin="$RUNNER_TEMP/smoke/Scripts"; fi
+          for attempt in {1..6}; do
+            "$bin/python" -m pip install -U "isoline==$version" "telmus==$version" && break
+            sleep 20
+          done
+          "$bin/isoline" --version | grep -F "$version"
+          "$bin/telmus" --version | grep -F "$version"
+          "$bin/python" .github/scripts/smoke.py
+  release:
+    needs: verify-production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk '/^## v/ {if (seen++) exit} seen' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --notes-file "$RUNNER_TEMP/notes.md"
