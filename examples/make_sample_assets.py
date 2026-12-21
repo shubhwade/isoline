@@ -78,6 +78,7 @@ def main(out: Path, chrome: str | None = None) -> None:
     rec.save_svg(str(out / "sample-terminal.svg"), title="isoline scan ACME  (synthetic sample)")
     render_png(out / "sample-report.html", out / "sample-report.png", chrome=chrome)
     _copy_to_website(out / "sample-report.png")
+    _copy_to_website(out / "sample-report.html")
     print("wrote", out)
 
 

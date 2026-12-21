@@ -1,6 +1,6 @@
 """Write the Content-Security-Policy <meta> tag into website/index.html.
 
-The page's two inline scripts are allowed by their SHA-256 hashes, so no other script
+The page’s inline scripts and structured data are allowed by their SHA-256 hashes, so no other script
 can run even if markup were ever injected. Re-run after editing any inline script:
 
     python .github/scripts/website_csp.py
