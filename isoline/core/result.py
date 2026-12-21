@@ -17,6 +17,7 @@ class RedFlag:
     type: str
     value: Any
     severity: str
+    explanation: str = ''
 
     @property
     def label(self) -> str:
@@ -141,6 +142,15 @@ class ScanResult:
     history: HistoryResult | None = None
     statements: StatementsResult | None = None
     dcf: dict[str, Any] | None = None
+    source: str = ""
+    reporting_currency: str | None = None
+    score_history: list[dict[str, Any]] = field(default_factory=list)
+
+    def to_frame(self) -> Any:
+        """One row per fiscal period, oldest first."""
+        import pandas as pd
+
+        return pd.DataFrame([{"period": row["period"], **row["metrics"]} for row in self.score_history])
 
     def to_dict(self) -> dict[str, Any]:
         result = asdict(self)

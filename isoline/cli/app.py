@@ -304,6 +304,20 @@ def _print_scan(result: ScanResult) -> None:
             ("Cash conversion (days)", q.cash_conversion_cycle_days, None),
         ]
         console.print(_render_section("Quality", quality_metrics))
+    if result.score_history:
+        table = Table("Annual · oldest first", "Trend", "Latest")
+        for name in result.score_history[-1]["metrics"]:
+            values = [row["metrics"][name] for row in result.score_history]
+            known = [v for v in values if v is not None]
+            if not known:
+                continue
+            low, high = min(known), max(known)
+            spark = "".join("·" if v is None else "▁▂▃▄▅▆▇█"[round((v-low)*7/(high-low or 1))] for v in values)
+            table.add_row(name.replace("_", " "), spark, _format_metric(values[-1]))
+        console.print(table)
+        for flag in result.red_flags:
+            if flag.explanation:
+                console.print(escape(flag.explanation))
     console.print(Panel(escape(result.analyst_brief), title="Summary (rule-based)", expand=False))
     for note in result.notes:
         console.print(f"[dim]Note: {escape(note)}[/dim]")

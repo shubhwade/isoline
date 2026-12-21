@@ -447,6 +447,8 @@ def _notes_list(notes: Sequence[str]) -> str:
 
 
 def _source(r: ScanResult) -> str:
+    if r.source:
+        return r.source
     notes = " ".join(r.notes).lower()
     return "SEC EDGAR (XBRL company facts)" if "sec edgar" in notes else "Yahoo Finance (yfinance)"
 
@@ -921,7 +923,7 @@ def scan_report(r: ScanResult) -> str:
     )
     if r.red_flags:
         flag_rows = "".join(
-            f"<tr><td>{f.label[:1].upper() + f.label[1:]}</td><td class=\"num\">{_num(f.value) if isinstance(f.value, (int, float)) else f.value}</td>"
+            f"<tr><td>{f.label[:1].upper() + f.label[1:]} {f.explanation}</td><td class=\"num\">{_num(f.value) if isinstance(f.value, (int, float)) else f.value}</td>"
             f"<td>{_tag(f.severity.capitalize(), 'bad' if f.severity == 'high' else 'warn')}</td></tr>"
             for f in r.red_flags
         )
@@ -930,6 +932,18 @@ def scan_report(r: ScanResult) -> str:
         models += '<p class="note">No red flags were triggered by the checks that could be run.</p>'
 
     charts = _charts(r)
+    if r.score_history:
+        dates = [row["period"] for row in r.score_history]
+        for key in r.score_history[-1]["metrics"]:
+            vals = [row["metrics"][key] for row in r.score_history]
+            title = key.replace("_", " ").capitalize()
+            if sum(v is not None for v in vals) >= 2:
+                charts += _chart(title, [d[:4] for d in dates], [(title, vals)], "")
+        latest = r.score_history[-1]
+        models += _sub("Annual indicators · " + dates[-1])
+        models += _metric_table([(k.replace("_", " "), _num(v, 4), None, latest["reasons"].get(k, "Derived from reported figures"))
+                                 for k, v in latest["metrics"].items()])
+        models += '<p class="note">Rates are decimal fractions. Rule of 40 is a software heuristic. Graham number is in reporting currency per share. These indicators are not investment advice.</p>'
     sections = [("summary", "Summary"), ("statements", "Financial statements"), ("ratios", "Key measures explained"),
                 ("models", "Health scores and red flags"), ("dcf", "What could the business be worth?")]
     if charts:

@@ -75,7 +75,7 @@ class IsolineScanner:
             )
         )
 
-        return ScanResult(
+        result = ScanResult(
             ticker=resolved_ticker,
             company=company,
             exchange=exchange,
@@ -93,6 +93,12 @@ class IsolineScanner:
             statements=StatementsEngine().run(financials),
             dcf=_default_dcf(financials, resolved_ticker),
         )
+
+        from isoline.core.research import enrich
+
+        enrich(result, financials)
+        result.analyst_brief = generate_brief(result)
+        return result
 
     def compare(self, ticker_a: str, ticker_b: str) -> CompareResult:
         from concurrent.futures import ThreadPoolExecutor
