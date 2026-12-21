@@ -30,7 +30,7 @@ def config() -> dict[str, Any]:
     if not path.exists():
         return {}
     try:
-        options = tomllib.loads(path.read_text(encoding="utf-8"))
+        options: dict[str, Any] = tomllib.loads(path.read_text(encoding="utf-8"))
     except ValueError:
         raise ValueError("Invalid config.toml. Check TOML syntax or rename the file.") from None
 

@@ -59,6 +59,14 @@ def main() -> None:
         )
         os.environ["PYTHONPATH"] = tmp
         scan = statistics.median(cold("scan", "ACME", "--no-report") for _ in range(3))
+        # Exercise redirected Windows output on every OS, outside the timing budget.
+        output = subprocess.check_output(
+            [sys.executable, "-m", "isoline", "scan", "ACME", "--no-report"],
+            cwd=tmp,
+            env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+        )
+        if "ACME" not in output.decode("utf-8"):
+            raise RuntimeError("Missing ticker in redirected scan")
         print(f"Cold version {version:.3f}s, cached scan {scan:.3f}s")
         if "--budget" in sys.argv and (version >= 0.3 or scan >= 1):
             raise RuntimeError("Cold start or cached scan exceeded budget")

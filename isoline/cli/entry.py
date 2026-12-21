@@ -1,4 +1,5 @@
 """Keep version checks independent of pandas, Rich and providers."""
+import io
 import sys
 
 
@@ -8,6 +9,12 @@ def main() -> None:
 
         print(f"isoline {__version__}")
         return
+    # Redirected Windows streams can use a legacy code page without chart glyphs.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper) and not stream.isatty():
+            if stream.encoding.lower() not in ("utf-8", "utf8"):
+                stream.reconfigure(encoding="utf-8", errors=stream.errors)
+
     from isoline.cli.app import app
 
     app()
