@@ -27,6 +27,7 @@ isoline serve
 | `compare` | `ticker_a`, `ticker_b` | `{"result": CompareResult}` |
 | `screen` | optional `sector` (`IT` or `Banking`, default `IT`), `min_piotroski` (default 0), `max_de` (default 10) | `{"matches": [ScanResult...], "skipped": {ticker: reason}}`; unknown sector is an error |
 | `statements` | `ticker` | `{"ticker", "statements": {periods, currency, income, balance, cashflow, notes}}`; values as reported, `sign` -1 marks a cost |
+| `reverse` | `ticker`, optional `price` (positive, per share in reporting currency), `discount`, `terminal`, `years` | `{"result": ReverseDCFResult}` with [implied growth](valuation.md#reverse-dcf), annual cash flows and discount sensitivity |
 | `value` | `ticker`, optional `discount` (0-1), `growth` (-0.5-1), `terminal` (-0.05-0.2), `years` (1-15) | `{"result": DCFResult}` with every assumption, scenarios and the sensitivity grid |
 | `info` | none | `{version, data_source, coverage, description}` |
 

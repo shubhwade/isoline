@@ -16,7 +16,7 @@ Financial statement analysis from your terminal, Python, or an AI coding assista
 | Quality | DuPont ROE, ROIC, FCF margin, accruals, cash conversion cycle, share dilution |
 | Red flags | Beneish M-score, negative equity, negative free cash flow, leverage, liquidity |
 | Statements | Income statement, balance sheet and cash flow for up to four fiscal years, as reported |
-| Valuation (DCF) | Discounted cash flow with bear/base/bull cases and a sensitivity grid |
+| Valuation (DCF) | Discounted cash flow with bear/base/bull cases and a sensitivity grid. [Reverse DCF](valuation.md#reverse-dcf) solves for growth at a given share price. |
 
 Every formula is documented in [Methodology](methodology.md) and checked by hand-computed tests. **When the data needed for a metric is missing, isoline shows `n/a` and says why. It never substitutes zero.**
 

@@ -104,6 +104,24 @@ TOOL_DEFINITIONS: list[types.Tool] = [
         outputSchema={"type": "object"},
     ),
     types.Tool(
+        name="reverse",
+        title="Reverse discounted cash flow",
+        description="Solve for year-one free cash flow growth implied by a share price. Includes projections and discount sensitivity.",
+        inputSchema={
+            "type": "object",
+            "properties": {
+                "ticker": {"type": "string"},
+                "price": {"type": "number", "exclusiveMinimum": 0, "description": "Per share in reporting currency. Defaults to a matching quote."},
+                "discount": {"type": "number", "minimum": 0, "maximum": 1},
+                "terminal": {"type": "number", "minimum": -0.05, "maximum": 0.2},
+                "years": {"type": "integer", "minimum": 1, "maximum": 15},
+            },
+            "required": ["ticker"],
+            "additionalProperties": False,
+        },
+        outputSchema={"type": "object"},
+    ),
+    types.Tool(
         name="info",
         title="Server info",
         description="Return basic server metadata and coverage information.",
@@ -216,11 +234,15 @@ async def handle_tool_call(
             int(bounded_number(arguments.get("years"), "years", 1, 15, 5)),
         )
         payload = {"result": res.to_dict()}
+    elif name == "reverse":
+        from isoline.sdk import reverse
+
+        payload = {"result": reverse(**arguments).to_dict()}
     elif name == "info":
         payload = {
             "version": __version__,
             "data_source": "Yahoo Finance (yfinance); SEC EDGAR fallback for US tickers",
-            "coverage": ["valuation", "health", "growth", "quality", "flags", "statements", "dcf"],
+            "coverage": ["valuation", "health", "growth", "quality", "flags", "statements", "dcf", "reverse"],
             "description": "Financial statement analysis MCP server for AI IDEs.",
         }
     else:

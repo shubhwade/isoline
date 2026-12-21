@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MBxMtXYHJaeZhXWHLwaOfIA+uKL6MyBTc6xDHZ/G+L4=' 'sha256-jEhwpmcmgQJOVx5RvjI0N4X0LgTqF4FKqSezNF2xItE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MBxMtXYHJaeZhXWHLwaOfIA+uKL6MyBTc6xDHZ/G+L4=' 'sha256-rwJe4D+OTpHGvAnUJRyJqGknNB67YfO2MKiUVBK53oA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Isoline: financial statements, measured precisely</title>
 <meta name="description" content="Open-source Python CLI for financial statement analysis. Piotroski F, Altman Z″ and Beneish M scores, quality metrics, DCF valuation and print-ready reports for any listed company.">
@@ -514,7 +514,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
           <div class="step-txt" id="dcf-txt">
             <div class="on"><h2>Project the cash.</h2><p>Free cash flow starts from the three-year average ($111.7M) and grows at the 12.5% revenue CAGR, fading to 2.5% by year five.</p></div>
             <div><h2>Discount it back.</h2><p>Each year is discounted at 10% (a stated default, never hidden) and the terminal value is added. Here the terminal value is 71.3% of the total.</p></div>
-            <div><h2>Then stress-test it.</h2><p>Bear, base and bull cases, and a grid of discount rate against terminal growth. Illustrative, not a price target.</p></div>
+            <div><h2>Then stress-test it.</h2><p>Compare bear, base and bull cases. Try the reverse command below to see how much growth a share price implies.</p></div>
           </div>
         </div>
         <div class="panel-stack" id="dcf-panels">
@@ -574,7 +574,11 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
         <div class="term-tabs" role="tablist" aria-label="Commands" id="tabs"></div>
         <div class="term-body">
           <pre class="term-out" id="term-out"><span class="p">~ $</span> <span class="c">isoline scan AAPL</span></pre>
-          <div class="term-side"><h3 id="term-h">Scan a company</h3><p id="term-p">Runs every engine, prints tables and a rule-based summary, writes the Excel and HTML reports and opens the report.</p><div class="chips" id="term-chips"></div></div>
+          <div class="term-side"><h3 id="term-h">Scan a company</h3><p id="term-p">Runs every engine, prints tables and a rule-based summary, writes the Excel and HTML reports and opens the report.</p><label id="reverse-demo" class="label" hidden>Acme share price
+            <select id="reverse-price" class="chip" style="background:var(--bg-2);font-size:14px;cursor:pointer">
+              <option>15</option><option selected>20</option><option>25</option>
+            </select> USD
+          </label><div class="chips" id="term-chips"></div></div>
         </div>
       </div>
     </div>
@@ -853,6 +857,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
     { k: 'compare', cmd: 'isoline compare TCS.NS INFY.NS', h: 'Compare two companies', p: 'Every metric side by side, with a combined Excel and HTML report.', chips: ['--export FILE', '--no-report', '--no-open'] },
     { k: 'statements', cmd: 'isoline statements AAPL', h: 'Read the statements', p: 'Income statement, balance sheet and cash flow for up to four fiscal years, as reported. Costs in parentheses; lines a company did not report show n/a.', chips: ['--json', '--export FILE.csv'] },
     { k: 'value', cmd: 'isoline value AAPL --discount 0.09', h: 'Estimate intrinsic value', p: 'A DCF with bear, base and bull cases, a sensitivity grid and margin of safety. Defaults are printed as assumptions. Illustrative, not a price target.', chips: ['--discount', '--growth', '--terminal', '--years', '--json'] },
+    { k: 'reverse', cmd: 'isoline reverse AAPL', h: 'What growth does the price imply?', p: 'Change the synthetic Acme price to test the growth required in year one. The command uses a matching quote unless you supply a price. Available from source before the next release.', chips: ['--price', '--discount', '--terminal', '--years', '--json'] },
     { k: 'screen', cmd: 'isoline screen IT --min-piotroski 7', h: 'Screen a sector', p: 'Filter an example sector universe (IT, Banking) by Piotroski score and debt/equity. Skipped tickers come with a reason.', chips: ['--min-piotroski', '--max-de', '--export FILE'] },
     { k: 'check', cmd: 'isoline check INFY.NS', h: 'Quick health check', p: 'Just Piotroski F and Altman Z: the fastest way to decide whether a company deserves a full scan.', chips: ['ticker'] },
     { k: 'tui', cmd: 'isoline tui', h: 'Terminal interface', p: 'A full-screen app with four modes, a command palette on Ctrl+K and session history. Needs pip install "isoline[tui]".', chips: ['Ctrl+K', 'four modes', 'history'] },
@@ -862,8 +867,31 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
   tabs.innerHTML = CMDS.map((c, i) => `<button class="term-tab" role="tab" id="tab-${c.k}" aria-controls="term-out" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${c.k}</button>`).join('');
   out.setAttribute('role', 'tabpanel');
   let run = 0;
+  // Reverse DCF on the same synthetic Acme data as the valuation section.
+  const reverseCases = {
+    15: ['1.74%', '113.61', '-4.31%', '7.35%'],
+    20: ['14.86%', '128.26', '8.15%', '21.07%'],
+    25: ['25.82%', '140.49', '18.57%', '32.53%']
+  };
+  const pricePicker = $('#reverse-price');
+  pricePicker.addEventListener('change', () => show(CMDS.findIndex(c => c.k === 'reverse'), false));
   function show(i, animate) {
-    const c = CMDS[i], me = ++run;
+    const c = { ...CMDS[i] }, me = ++run;
+    $('#reverse-demo').hidden = c.k !== 'reverse';
+    if (c.k === 'reverse') {
+      const price = pricePicker.value;
+      const [growth, flow, low, high] = reverseCases[price];
+      c.cmd += ' --price ' + price;
+      c.out = ['', '<span class="p"># Synthetic Acme Industrial · USD</span>',
+        ' Price per share          $' + price,
+        ' Year-one FCF growth      <span class="f">' + growth + '</span>',
+        ' Year-one cash flow       $' + flow + 'M',
+        ' Terminal growth          2.5% by year 5', '',
+        ' Discount rate      Implied growth',
+        '  9%                ' + low,
+        ' 10%                <span class="f">' + growth + '</span>',
+        ' 11%                ' + high];
+    }
     $$('.term-tab', tabs).forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
     out.setAttribute('aria-labelledby', `tab-${c.k}`);
     $('#term-h').textContent = c.h; $('#term-p').textContent = c.p;
@@ -890,7 +918,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
     });
   });
   show(0, false);
-  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { show(0, true); o.disconnect(); } }, { threshold: .4 }).observe(out);
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { if (run === 1) show(0, true); o.disconnect(); } }, { threshold: .4 }).observe(out);
 
   /* ---------- magnetic buttons ---------- */
   if (!still && matchMedia('(pointer: fine)').matches) $$('.magnet').forEach(b => {

@@ -40,6 +40,7 @@ isoline scan AAPL
 | **Compare and screen** | Side-by-side comparison; sector screens with reasons for every skipped ticker |
 | **Terminal UI** | `pip install "isoline[tui]"` then `isoline tui`: modes, command palette (Ctrl+K), session history |
 | **Valuation** | `isoline value AAPL`: DCF with scenarios, sensitivity and every assumption shown |
+| **Reverse DCF** | `isoline reverse AAPL` shows the cash flow growth implied by the quote. Try a different price with `--price` (unreleased) |
 | **Integrations** | Python SDK, Power BI export, optional MCP server for AI coding tools |
 | **Honest data** | Missing inputs show `n/a` with a note, never a zero. Yahoo Finance first, SEC EDGAR fallback for US tickers |
 | **Secure by default** | Self-contained reports with a strict CSP, spreadsheet formula-injection protection, validated inputs everywhere (CLI, SDK, MCP), no network calls from exporters; see [SECURITY.md](SECURITY.md) |

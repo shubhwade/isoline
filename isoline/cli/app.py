@@ -1015,3 +1015,49 @@ def powerbi(
             console.print(f"[yellow]Skipped {escape(ticker)}:[/] {escape(why)}")
     except Exception as exc:
         _fail(exc)
+
+
+@app.command()
+def reverse(
+    ticker: str,
+    price: float | None = typer.Option(None, "--price", help="Per-share price in reporting currency. Defaults to a matching market quote."),
+    discount: float | None = typer.Option(None, "--discount", help="Cost of equity as a decimal (default 0.10)."),
+    terminal: float | None = typer.Option(None, "--terminal", help="Terminal growth (default 0.025)."),
+    years: int = typer.Option(5, "--years", help="Explicit forecast years (1-15)."),
+    json_output: bool = typer.Option(False, "--json", help="Print raw JSON output."),
+) -> None:
+    """Find the year-one free cash flow growth implied by a share price."""
+    import json
+
+    from isoline.sdk import reverse as solve
+
+    try:
+        result = solve(ticker, price, discount, terminal, years)
+    except Exception as exc:
+        _fail(exc)
+    if json_output:
+        typer.echo(json.dumps(result.to_dict(), indent=2, allow_nan=False))
+        return
+    growth = result.implied_growth
+    answer = "n/a" if growth is None else f"{growth:.2%}"
+    console.print(f"[bold]{escape(result.ticker)} · Implied year-one FCF growth: {answer}[/]")
+    ccy = escape(result.currency or "currency unknown")
+    console.print(f"Price ({result.price_source}): {ccy} {_fmt_money(result.price)}   Shares: {_fmt_money(result.shares)}")
+    console.print(f"Base FCF: {ccy} {_fmt_money(result.base_fcf)} ({result.base_fcf_note})")
+    console.print(f"Discount: {result.discount_rate:.2%}   Terminal growth: {result.terminal_growth:.2%}   Years: {years}")
+    if result.projected_fcf:
+        table = Table("Year", "Required FCF growth", f"Projected FCF ({ccy})")
+        previous = result.base_fcf
+        for year, flow in enumerate(result.projected_fcf, 1):
+            table.add_row(str(year), f"{flow / previous - 1:.2%}", _fmt_money(flow))
+            previous = flow
+        console.print(table)
+    if result.sensitivity:
+        table = Table("Discount rate", "Implied year-one growth")
+        for row in result.sensitivity:
+            g = row["implied_growth"]
+            table.add_row(f"{row['discount_rate']:.2%}", "n/a" if g is None else f"{g:.2%}")
+        console.print(table)
+    for note in result.notes:
+        console.print(f"[dim]{escape(note)}[/]")
+    console.print("[dim]Illustrative assumptions only. Actual cash flows may differ.[/]")
