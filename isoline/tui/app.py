@@ -82,12 +82,12 @@ def run_mode(mode: str, query: str) -> Text:
         from isoline.core.scanner import IsolineScanner
 
         a, b = cli._validate_ticker(parts[0]), cli._validate_ticker(parts[1])
-        result = IsolineScanner().compare(a, b)
-        return render(lambda: cli._print_compare(result))
+        comparison = IsolineScanner().compare(a, b)
+        return render(lambda: cli._print_compare(comparison))
     if mode == "screening":
         from isoline.core.screening import screen_sector
 
-        outcome = screen_sector(parts[0])
+        outcome = screen_sector(parts[0], min_piotroski=6, max_de=1.0)
         return render(lambda: cli._print_screen(outcome))
     raise ValueError(f"Unknown mode '{mode}'.")
 
@@ -95,9 +95,9 @@ def run_mode(mode: str, query: str) -> Text:
 class IsolineCommands(Provider):
     """Entries for the command palette."""
 
-    def _entries(self) -> list[tuple[str, Callable[[], None], str]]:
+    def _entries(self) -> list[tuple[str, Callable[[], Any], str]]:
         app: IsolineApp = self.app  # type: ignore[assignment]
-        entries: list[tuple[str, Callable[[], None], str]] = [
+        entries: list[tuple[str, Callable[[], Any], str]] = [
             ("New analysis", app.action_new, "Focus the input box"),
             ("Clear output", app.action_clear, "Empty the results panel"),
             ("Help", app.action_help, "Show keys and usage"),

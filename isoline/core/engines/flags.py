@@ -28,7 +28,7 @@ def _frame(financials: dict[str, object], key: str) -> pd.DataFrame:
     return value if isinstance(value, pd.DataFrame) else pd.DataFrame()
 
 
-def _ratio_of_ratios(a_num, a_den, b_num, b_den) -> float | None:
+def _ratio_of_ratios(a_num: float | None, a_den: float | None, b_num: float | None, b_den: float | None) -> float | None:
     a, b = divide(a_num, a_den), divide(b_num, b_den)
     return divide(a, b)
 

@@ -154,7 +154,7 @@ def fetch(
     if name == "fmp" and not (os.getenv("FMP_API_KEY") or storage.config().get("fmp_api_key")):
         raise ValueError("Set FMP_API_KEY before choosing fmp.")
     key = json.dumps([name, ticker, quarterly])
-    cached = None if refresh else storage.read(key)
+    cached: dict[str, Any] | None = None if refresh else storage.read(key)
     if cached:
         for k in FRAMES:
             raw = cached[k]
@@ -168,7 +168,7 @@ def fetch(
         loader = loader or load_financials
         if hasattr(loader, "cache_clear"):
             loader.cache_clear()
-        bundle = loader(ticker)
+        bundle: dict[str, Any] = loader(ticker)
     else:
         bundle = backend.fetch(ticker, quarterly)
     if (

@@ -246,7 +246,7 @@ def _render_compare_chart(
 
     for metric, val_a, val_b in metrics:
 
-        def make_bar(v, c):
+        def make_bar(v: object, c: str) -> str:
             if v is None or not isinstance(v, (int, float)):
                 return "n/a"
             bar_len = int((abs(v) / max_val) * 15)
@@ -929,7 +929,7 @@ def screen(
                     if r.growth.revenue_cagr_3y is not None:
                         rev_vals.append(r.growth.revenue_cagr_3y)
 
-                def avg(vals):
+                def avg(vals: typing.Sequence[float]) -> float | str:
                     return round(sum(vals) / len(vals), 2) if vals else "n/a"
 
                 writer.writerow(
@@ -1105,7 +1105,7 @@ def reverse(
     console.print(f"Price ({result.price_source}): {ccy} {_fmt_money(result.price)}   Shares: {_fmt_money(result.shares)}")
     console.print(f"Base FCF: {ccy} {_fmt_money(result.base_fcf)} ({result.base_fcf_note})")
     console.print(f"Discount: {result.discount_rate:.2%}   Terminal growth: {result.terminal_growth:.2%}   Years: {years}")
-    if result.projected_fcf:
+    if result.projected_fcf and result.base_fcf:
         table = Table("Year", "Required FCF growth", f"Projected FCF ({ccy})")
         previous = result.base_fcf
         for year, flow in enumerate(result.projected_fcf, 1):

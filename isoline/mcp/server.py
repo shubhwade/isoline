@@ -14,8 +14,17 @@ from isoline.core.validation import bounded_number, validate_sector, validate_ti
 
 INSTRUCTIONS = "Financial statement analysis MCP server for AI IDEs."
 
+# The serialized MCP aliases are stable across SDK 1 and 2, unlike their Python field names.
+def _tool(**fields: Any) -> types.Tool:
+    return types.Tool.model_validate(fields)
+
+
+def _tool_result(**fields: Any) -> types.CallToolResult:
+    return types.CallToolResult.model_validate(fields)
+
+
 TOOL_DEFINITIONS: list[types.Tool] = [
-    types.Tool(
+    _tool(
         name="scan",
         title="Scan ticker",
         description="Run a financial scan for a single ticker symbol.",
@@ -27,7 +36,7 @@ TOOL_DEFINITIONS: list[types.Tool] = [
         },
         outputSchema={"type": "object"},
     ),
-    types.Tool(
+    _tool(
         name="scan_ticker",
         title="Scan ticker with exchange",
         description="Scan a ticker, with an optional exchange (NSE, BSE, LSE, NYSE, NASDAQ) to pick the right listing.",
@@ -42,7 +51,7 @@ TOOL_DEFINITIONS: list[types.Tool] = [
         },
         outputSchema={"type": "object"},
     ),
-    types.Tool(
+    _tool(
         name="compare",
         title="Compare two tickers",
         description="Compare financial metrics for two ticker symbols.",
@@ -57,19 +66,19 @@ TOOL_DEFINITIONS: list[types.Tool] = [
         },
         outputSchema={"type": "object"},
     ),
-    types.Tool(
+    _tool(
         name="peers",
         description="Compare target with explicitly selected peers, including medians, quartiles and percentile ranks.",
         inputSchema={"type": "object", "properties": {"ticker":{"type":"string"}, "members":{"type":"array","minItems":1,"maxItems":500,"items":{"type":"string"}}}, "required":["ticker","members"], "additionalProperties":False},
         outputSchema={"type":"object"},
     ),
-    *(types.Tool(name=name, description=description,
+    *(_tool(name=name, description=description,
         inputSchema={"type":"object","properties":{"ticker":{"type":"string"}},"required":["ticker"],"additionalProperties":False},
         outputSchema={"type":"object"}) for name,description in [
         ("history","Get annual scores and missing input reasons."),
         ("red_flags","List financial red flags with severity and explanations.")
     ]),
-    types.Tool(
+    _tool(
         name="screen",
         title="Screen sector tickers",
         description="Run a simple sector screener and return matching tickers.",
@@ -89,7 +98,7 @@ TOOL_DEFINITIONS: list[types.Tool] = [
         },
         outputSchema={"type": "object"},
     ),
-    types.Tool(
+    _tool(
         name="statements",
         title="Financial statements",
         description="Income statement, balance sheet and cash flow (up to four fiscal years, newest first, as reported; costs have sign -1).",
@@ -101,7 +110,7 @@ TOOL_DEFINITIONS: list[types.Tool] = [
         },
         outputSchema={"type": "object"},
     ),
-    types.Tool(
+    _tool(
         name="value",
         title="Discounted cash flow",
         description="DCF estimate with bear/base/bull scenarios and a sensitivity grid. Every assumption is returned; illustrative, not a price target.",
@@ -119,7 +128,7 @@ TOOL_DEFINITIONS: list[types.Tool] = [
         },
         outputSchema={"type": "object"},
     ),
-    types.Tool(
+    _tool(
         name="reverse",
         title="Reverse discounted cash flow",
         description="Solve for year-one free cash flow growth implied by a share price. Includes projections and discount sensitivity.",
@@ -137,7 +146,7 @@ TOOL_DEFINITIONS: list[types.Tool] = [
         },
         outputSchema={"type": "object"},
     ),
-    types.Tool(
+    _tool(
         name="info",
         title="Server info",
         description="Return basic server metadata and coverage information.",
@@ -174,7 +183,7 @@ def _scan_and_serialize(scanner: IsolineScanner, ticker: str) -> str:
 
 
 async def _serialized_tool_result(payload: dict[str, Any]) -> types.CallToolResult:
-    return types.CallToolResult(
+    return _tool_result(
         content=[types.TextContent(type="text", text=json.dumps(payload, indent=2))],
         structuredContent=payload,
         isError=False,
@@ -286,7 +295,7 @@ async def handle_tool_call(
 
 
 def _error_result(exc: BaseException) -> types.CallToolResult:
-    return types.CallToolResult(content=[types.TextContent(type="text", text=str(exc))], isError=True)
+    return _tool_result(content=[types.TextContent(type="text", text=str(exc))], isError=True)
 
 
 def _build_server() -> Server:
@@ -299,8 +308,9 @@ def _build_server() -> Server:
     """
     if hasattr(Server, "list_tools"):  # SDK 1.x
         srv = Server("isoline", version=__version__, instructions=INSTRUCTIONS)
-        srv.list_tools()(list_tools)
-        srv.call_tool(validate_input=False)(handle_tool_call)
+        legacy: Any = srv
+        legacy.list_tools()(list_tools)
+        legacy.call_tool(validate_input=False)(handle_tool_call)
         return srv
 
     async def on_list_tools(_ctx: Any, _params: Any) -> types.ListToolsResult:

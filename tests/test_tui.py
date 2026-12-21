@@ -101,3 +101,14 @@ def test_real_engine_renders_value_mode(monkeypatch) -> None:
     with patch("isoline.core.loaders.load_financials", side_effect=lambda t: synthetic()):
         text = tui.run_mode("valuation", "ACME 0.10 0.05")
     assert "DCF assumptions" in text.plain and "Scenarios" in text.plain
+
+
+def test_screening_uses_cli_defaults(monkeypatch):
+    from isoline.core import screening
+
+    def fake(sector, min_piotroski, max_de):
+        assert (sector, min_piotroski, max_de) == ("IT", 6, 1.0)
+        return screening.ScreenOutcome()
+
+    monkeypatch.setattr(screening, "screen_sector", fake)
+    assert "Piotroski" in tui.run_mode("screening", "IT").plain

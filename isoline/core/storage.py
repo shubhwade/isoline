@@ -68,9 +68,10 @@ def cache_info(clear: bool = False) -> tuple[int, int]:
     with database() as db:
         if clear:
             db.execute("DELETE FROM cache")
-        return db.execute(
+        total, fresh = db.execute(
             "SELECT count(*),count(CASE WHEN expires>? THEN 1 END) FROM cache", (time.time(),)
         ).fetchone()
+        return total, fresh
 
 
 def watch(add: list[str] | None = None, remove: list[str] | None = None) -> list[str]:

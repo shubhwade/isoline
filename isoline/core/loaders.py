@@ -8,6 +8,7 @@ import logging
 import sys
 import threading
 import time
+from collections.abc import Iterator
 from typing import Any
 
 from isoline.core.errors import (
@@ -20,7 +21,7 @@ from isoline.core.errors import (
 logger = logging.getLogger(__name__)
 
 
-def _import_yfinance():
+def _import_yfinance() -> Any:
     return importlib.import_module("yfinance")
 
 
@@ -33,9 +34,9 @@ def _resolve_ticker_by_name(query: str) -> str | None:
         quotes = getattr(search, "_quotes", None) or []
         for quote in quotes:
             if quote.get("quoteType") == "EQUITY" and quote.get("symbol"):
-                return quote["symbol"]
+                return str(quote["symbol"])
         if quotes:
-            return quotes[0].get("symbol")
+            return str(quotes[0]["symbol"]) if quotes[0].get("symbol") else None
     except Exception as exc:
         logger.debug(
             "Unable to resolve company name %s: %s",
@@ -81,7 +82,7 @@ _quiet_saved: tuple[Any, Any, io.StringIO] | None = None
 
 
 @contextlib.contextmanager
-def _quiet():
+def _quiet() -> Iterator[None]:
     """Silence provider chatter on stdout/stderr, safely under concurrency.
 
     ``contextlib.redirect_stdout`` is process-wide and not re-entrant across threads:
@@ -159,7 +160,7 @@ def _classify(exc: Exception) -> IsolineError | None:
     return None
 
 
-def _load_data_with_retry(symbol: str):
+def _load_data_with_retry(symbol: str) -> tuple[dict[str, object], object, object, object, object]:
     """Call _load_data, retrying transient failures with exponential backoff."""
     last: IsolineError | None = None
     for attempt in range(_ATTEMPTS):
