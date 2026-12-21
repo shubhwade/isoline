@@ -9,9 +9,9 @@ def main() -> None:
 
         print(f"isoline {__version__}")
         return
-    # Redirected Windows streams can use a legacy code page without chart glyphs.
+    # Windows NUL reports isatty() even when it uses a legacy code page.
     for stream in (sys.stdout, sys.stderr):
-        if isinstance(stream, io.TextIOWrapper) and not stream.isatty():
+        if isinstance(stream, io.TextIOWrapper) and (sys.platform == "win32" or not stream.isatty()):
             if stream.encoding.lower() not in ("utf-8", "utf8"):
                 stream.reconfigure(encoding="utf-8", errors=stream.errors)
 

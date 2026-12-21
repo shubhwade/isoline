@@ -69,3 +69,24 @@ def test_unknown_config_rejected_before_loading():
     with patch("isoline.core.scanner.load_financials") as load:
         assert CliRunner().invoke(app, ["scan", "X", "--no-report"]).exit_code != 0
         load.assert_not_called()
+
+
+def test_windows_nul_reports_tty_with_legacy_encoding():
+    import io
+
+    from isoline.cli import entry
+
+    class WindowsNul(io.BytesIO):
+        def isatty(self):
+            return True
+
+    output = WindowsNul()
+    stream = io.TextIOWrapper(output, encoding="cp1252", write_through=True)
+    with patch.object(entry, "sys") as system, patch("isoline.cli.app.app") as command:
+        system.platform = "win32"
+        system.argv = ["isoline", "scan", "ACME", "--no-report"]
+        system.stdout = stream
+        system.stderr = None
+        command.side_effect = lambda: stream.write("▁▂▃▄")
+        entry.main()
+    assert output.getvalue().decode("utf-8") == "▁▂▃▄"
