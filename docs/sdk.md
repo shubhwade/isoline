@@ -111,3 +111,15 @@ print(peers("AAPL", ["MSFT", "HPQ", "DELL"]).to_frame())
 `analyze` is a lazy alias of scan. ScanResult adds source, reporting_currency,
 score_history and explanations on RedFlag. Missing annual measurements include
 a reason in the same period's reasons dictionary.
+
+## API reference
+
+::: isoline.sdk.reconciler
+    options:
+      show_source: false
+      members:
+        - scan
+        - compare
+        - statements
+        - value
+        - reverse

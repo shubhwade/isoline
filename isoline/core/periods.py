@@ -34,6 +34,7 @@ def trailing(st: StatementsResult) -> None:
 def rate(base: str, target: str, end: str, refresh: bool) -> tuple[float, str]:
     key = f"fx:{base}:{target}:{end}"
     data = None if refresh else storage.read(key)
+    from_cache = bool(data)
     if not data:
         try:
             res = requests.get(
@@ -59,7 +60,8 @@ def rate(base: str, target: str, end: str, refresh: bool) -> tuple[float, str]:
             raise ValueError
     except (KeyError, TypeError, ValueError):
         raise ValueError("Unusable FX quote. Retry in the original currency.") from None
-    storage.write(key, data, 86400)
+    if not from_cache:
+        storage.write(key, data, 86400)
     return fx, day.isoformat()
 
 

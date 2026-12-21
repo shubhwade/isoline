@@ -56,8 +56,10 @@ plugins:
 nav:
   - Home: index.md
   - Quick start: quickstart.md
+  - Migration and FAQ: migration.md
   - Reference:
     - CLI: cli.md
+    - Generated options: options.md
     - Providers and local data: providers.md
     - Python SDK: sdk.md
     - MCP server: mcp.md

@@ -50,6 +50,7 @@ tui = ["textual>=1.0,<9"]
 dev = [
     "hypothesis>=6,<7",
     "jsonschema>=4,<5",
+    "pydantic>=2.10,<3",
     "mcp>=1.20,<3",
     "textual>=1.0,<9",
     "mypy",

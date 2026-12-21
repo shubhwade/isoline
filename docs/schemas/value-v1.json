@@ -1,0 +1,217 @@
+{
+  "$defs": {
+    "Assumptions": {
+      "properties": {
+        "base_fcf": {
+          "title": "Base Fcf",
+          "type": "number"
+        },
+        "base_fcf_note": {
+          "title": "Base Fcf Note",
+          "type": "string"
+        },
+        "discount_rate": {
+          "title": "Discount Rate",
+          "type": "number"
+        },
+        "growth": {
+          "title": "Growth",
+          "type": "number"
+        },
+        "growth_source": {
+          "title": "Growth Source",
+          "type": "string"
+        },
+        "terminal_growth": {
+          "title": "Terminal Growth",
+          "type": "number"
+        },
+        "years": {
+          "title": "Years",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "discount_rate",
+        "growth",
+        "terminal_growth",
+        "years",
+        "base_fcf",
+        "base_fcf_note",
+        "growth_source"
+      ],
+      "title": "Assumptions",
+      "type": "object"
+    },
+    "Scenario": {
+      "properties": {
+        "discount_rate": {
+          "title": "Discount Rate",
+          "type": "number"
+        },
+        "equity_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Equity Value"
+        },
+        "growth": {
+          "title": "Growth",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "per_share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Per Share"
+        }
+      },
+      "required": [
+        "name",
+        "discount_rate",
+        "growth",
+        "equity_value",
+        "per_share"
+      ],
+      "title": "Scenario",
+      "type": "object"
+    }
+  },
+  "$id": "https://shubhwade.github.io/isoline/schemas/value-v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "assumptions": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Assumptions"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "currency": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Currency"
+    },
+    "equity_value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Equity Value"
+    },
+    "margin_of_safety": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Margin Of Safety"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "per_share": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Per Share"
+    },
+    "price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Price"
+    },
+    "scenarios": {
+      "items": {
+        "$ref": "#/$defs/Scenario"
+      },
+      "title": "Scenarios",
+      "type": "array"
+    },
+    "sensitivity": {
+      "additionalProperties": true,
+      "title": "Sensitivity",
+      "type": "object"
+    },
+    "terminal_share": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Terminal Share"
+    },
+    "ticker": {
+      "title": "Ticker",
+      "type": "string"
+    }
+  },
+  "required": [
+    "ticker",
+    "currency",
+    "assumptions",
+    "equity_value",
+    "per_share",
+    "price",
+    "margin_of_safety",
+    "terminal_share",
+    "scenarios",
+    "sensitivity",
+    "notes"
+  ],
+  "title": "DCFResult",
+  "type": "object"
+}

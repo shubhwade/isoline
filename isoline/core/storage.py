@@ -30,9 +30,17 @@ def config() -> dict[str, Any]:
     if not path.exists():
         return {}
     try:
-        return tomllib.loads(path.read_text(encoding="utf-8"))
+        options = tomllib.loads(path.read_text(encoding="utf-8"))
     except ValueError:
         raise ValueError("Invalid config.toml. Check TOML syntax or rename the file.") from None
+
+    if options.get("provider", "auto") not in ("auto", "yahoo", "sec", "fmp"):
+        raise ValueError("Choose provider auto, yahoo, sec or fmp in config.toml.")
+    if not isinstance(options.get("peers", {}), dict):
+        raise ValueError("Use a [peers] table in config.toml.")
+    if any(not isinstance(options.get(k, ""), str) for k in ("currency", "fmp_api_key")):
+        raise ValueError("Use strings for currency and FMP key in config.toml.")
+    return options
 
 
 @contextmanager

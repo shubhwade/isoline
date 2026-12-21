@@ -1,0 +1,135 @@
+{
+  "$id": "https://shubhwade.github.io/isoline/schemas/reverse-v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "base_fcf": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Base Fcf"
+    },
+    "base_fcf_note": {
+      "title": "Base Fcf Note",
+      "type": "string"
+    },
+    "currency": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Currency"
+    },
+    "discount_rate": {
+      "title": "Discount Rate",
+      "type": "number"
+    },
+    "implied_growth": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Implied Growth"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Price"
+    },
+    "price_source": {
+      "title": "Price Source",
+      "type": "string"
+    },
+    "projected_fcf": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Projected Fcf",
+      "type": "array"
+    },
+    "sensitivity": {
+      "items": {
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": "object"
+      },
+      "title": "Sensitivity",
+      "type": "array"
+    },
+    "shares": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Shares"
+    },
+    "terminal_growth": {
+      "title": "Terminal Growth",
+      "type": "number"
+    },
+    "ticker": {
+      "title": "Ticker",
+      "type": "string"
+    },
+    "years": {
+      "title": "Years",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "ticker",
+    "currency",
+    "price",
+    "price_source",
+    "shares",
+    "base_fcf",
+    "base_fcf_note",
+    "discount_rate",
+    "terminal_growth",
+    "years",
+    "implied_growth",
+    "projected_fcf",
+    "sensitivity",
+    "notes"
+  ],
+  "title": "ReverseDCFResult",
+  "type": "object"
+}

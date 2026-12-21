@@ -8,7 +8,7 @@ import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from statistics import quantiles
-from typing import Any
+from typing import Any, cast
 
 from isoline.core.labels import to_float
 from isoline.core.result import ScanResult
@@ -119,7 +119,7 @@ def screen_list(
             else:
                 out.matches.append(r)
     if by:
-        out.matches.sort(key=lambda r: metrics(r)[by] or 0.0, reverse=sort.startswith("-"))
+        out.matches.sort(key=lambda r: cast(float, metrics(r)[by]), reverse=sort.startswith("-"))
     for r in out.matches[limit:]:
         out.skipped[r.ticker] = "Outside result limit"
     out.matches = out.matches[:limit]

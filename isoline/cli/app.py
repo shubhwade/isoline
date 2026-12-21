@@ -136,6 +136,11 @@ def _pct(value: float | None) -> Pct | None:
     return None if value is None else Pct(value)
 
 
+def _csv_value(value: object) -> object:
+    """Zero is a reported number, distinct from unavailable."""
+    return "n/a" if value is None else value
+
+
 def _format_metric(value: typing.Any | None) -> str:
     if value is None:
         return "n/a"
@@ -382,7 +387,7 @@ def scan(
                         [
                             "Valuation",
                             "P/E ratio",
-                            result.valuation.pe_ratio or "n/a",
+                            _csv_value(result.valuation.pe_ratio),
                             result.valuation.flag or "ok",
                         ]
                     )
@@ -390,7 +395,7 @@ def scan(
                         [
                             "Valuation",
                             "P/B ratio",
-                            result.valuation.pb_ratio or "n/a",
+                            _csv_value(result.valuation.pb_ratio),
                             result.valuation.flag or "ok",
                         ]
                     )
@@ -398,7 +403,7 @@ def scan(
                         [
                             "Valuation",
                             "EV/EBITDA",
-                            result.valuation.ev_ebitda or "n/a",
+                            _csv_value(result.valuation.ev_ebitda),
                             result.valuation.flag or "ok",
                         ]
                     )
@@ -407,7 +412,7 @@ def scan(
                         [
                             "Health",
                             "Piotroski F-score",
-                            result.health.piotroski_f or "n/a",
+                            _csv_value(result.health.piotroski_f),
                             result.health.flag or "ok",
                         ]
                     )
@@ -415,7 +420,7 @@ def scan(
                         [
                             "Health",
                             "Altman Z-score",
-                            result.health.altman_z or "n/a",
+                            _csv_value(result.health.altman_z),
                             result.health.flag or "ok",
                         ]
                     )
@@ -423,7 +428,7 @@ def scan(
                         [
                             "Health",
                             "Debt / Equity",
-                            result.health.debt_to_equity or "n/a",
+                            _csv_value(result.health.debt_to_equity),
                             result.health.flag or "ok",
                         ]
                     )
@@ -431,7 +436,7 @@ def scan(
                         [
                             "Health",
                             "Current ratio",
-                            result.health.current_ratio or "n/a",
+                            _csv_value(result.health.current_ratio),
                             result.health.flag or "ok",
                         ]
                     )
@@ -439,7 +444,7 @@ def scan(
                         [
                             "Health",
                             "Interest coverage",
-                            result.health.interest_coverage or "n/a",
+                            _csv_value(result.health.interest_coverage),
                             result.health.flag or "ok",
                         ]
                     )
@@ -448,7 +453,7 @@ def scan(
                         [
                             "Growth",
                             "Revenue CAGR 3y",
-                            result.growth.revenue_cagr_3y or "n/a",
+                            _csv_value(result.growth.revenue_cagr_3y),
                             result.growth.flag or "ok",
                         ]
                     )
@@ -456,7 +461,7 @@ def scan(
                         [
                             "Growth",
                             "PAT CAGR 3y",
-                            result.growth.pat_cagr_3y or "n/a",
+                            _csv_value(result.growth.pat_cagr_3y),
                             result.growth.flag or "ok",
                         ]
                     )
@@ -464,7 +469,7 @@ def scan(
                         [
                             "Growth",
                             "Margin trend",
-                            result.growth.margin_trend or "n/a",
+                            _csv_value(result.growth.margin_trend),
                             result.growth.flag or "ok",
                         ]
                     )
@@ -472,7 +477,7 @@ def scan(
                         [
                             "Growth",
                             "FCF yield",
-                            result.growth.fcf_yield or "n/a",
+                            _csv_value(result.growth.fcf_yield),
                             result.growth.flag or "ok",
                         ]
                     )
@@ -669,6 +674,8 @@ def statements(
     from isoline.core.storage import config
 
     ticker = _validate_ticker(ticker)
+    if currency and not re.fullmatch("[a-zA-Z]{3}", currency):
+        raise typer.BadParameter("Use a three-letter currency, e.g. EUR.")
     if period not in ("annual", "quarterly", "ttm"):
         raise typer.BadParameter("Choose annual, quarterly or ttm.")
     try:
@@ -854,6 +861,8 @@ def screen(
         from isoline.core.universe import universe as resolve
 
         custom = bool(universe or where or sort or limit != 500)
+        if where and (min_piotroski != 6 or max_de != 1.0):
+            raise InvalidInputError("Put all thresholds in --where instead of combining it with legacy thresholds.")
         if custom:
             filters = where or f"piotroski>={min_piotroski} and debt_to_equity<={max_de:.10f}"
             outcome = screen_list(resolve(universe or sector), filters, sort, limit)
@@ -907,13 +916,13 @@ def screen(
                         [
                             r.ticker,
                             r.company,
-                            r.valuation.pe_ratio or "n/a",
-                            r.valuation.pb_ratio or "n/a",
-                            r.valuation.ev_ebitda or "n/a",
-                            r.health.piotroski_f or "n/a",
-                            r.health.altman_z or "n/a",
-                            r.growth.revenue_cagr_3y or "n/a",
-                            r.growth.margin_trend or "n/a",
+                            _csv_value(r.valuation.pe_ratio),
+                            _csv_value(r.valuation.pb_ratio),
+                            _csv_value(r.valuation.ev_ebitda),
+                            _csv_value(r.health.piotroski_f),
+                            _csv_value(r.health.altman_z),
+                            _csv_value(r.growth.revenue_cagr_3y),
+                            _csv_value(r.growth.margin_trend),
                             r.highest_concern,
                         ]
                     )
@@ -1152,8 +1161,16 @@ def watch(
     if action not in ("add", "remove", "run", "list") or bool(tickers) != (action in ("add", "remove")):
         raise typer.BadParameter("Use watch add/remove TICKER... or watch list/run.")
     try:
+        if action == "run":
+            from isoline.core.universe import field, parse
+
+            parse(where)
+            if sort:
+                field(sort.removeprefix("-"))
         items = update(tickers if action == "add" else None, tickers if action == "remove" else None)
-        if action == "run" and items:
+        if action == "run" and not items and json_output:
+            typer.echo(json.dumps({"matches": [], "skipped": {}}))
+        elif action == "run" and items:
             outcome = screen_list(items, where, sort)
             if not json_output:
                 _print_screen(outcome)
