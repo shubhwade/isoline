@@ -818,6 +818,7 @@ def _print_screen(outcome: typing.Any, _sector: str = "") -> None:
             r.highest_concern,
         )
     console.print(table)
+    console.print("[dim]Screening statistics only. Not investment advice.[/dim]")
 
 
 @app.command()

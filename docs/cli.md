@@ -86,7 +86,7 @@ pip install "isoline[tui]"
 isoline tui
 ```
 
-Opens the full-screen terminal interface: four modes (scan, valuation, compare, screen), a command palette on Ctrl+K and session history. See [Terminal interface](terminal.md).
+Opens the full-screen terminal interface: six modes (scan, valuation, compare, screen, peers, watchlist), a command palette on Ctrl+K and session history. See [Terminal interface](terminal.md).
 
 ## serve
 
