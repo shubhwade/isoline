@@ -48,11 +48,11 @@ Beneish (1999), *The Detection of Earnings Manipulation*, Financial Analysts Jou
 |---|---|
 | DSRI | (Receivables/Sales)(t) ÷ (Receivables/Sales)(t-1) |
 | GMI | Gross margin(t-1) ÷ gross margin(t) |
-| AQI | [1 - (current assets + net PP&E)/total assets](t) ÷ same(t-1) |
+| AQI | (1 - (current assets + net PP&E)/total assets)(t) ÷ same(t-1) |
 | SGI | Sales(t) ÷ Sales(t-1) |
-| DEPI | [Dep/(Dep + net PP&E)](t-1) ÷ same(t) |
+| DEPI | (Dep/(Dep + net PP&E))(t-1) ÷ same(t) |
 | SGAI | (SG&A/Sales)(t) ÷ (SG&A/Sales)(t-1) |
-| LVGI | [(current liabilities + long-term debt)/total assets](t) ÷ same(t-1) |
+| LVGI | ((current liabilities + long-term debt)/total assets)(t) ÷ same(t-1) |
 | TATA | (Net income - operating cash flow) / total assets(t) |
 
 TATA uses the cash-flow form of total accruals. A score above **-2.22** raises a high-severity flag
@@ -68,9 +68,9 @@ TATA uses the cash-flow form of total accruals. A score above **-2.22** raises a
 
 ## Known limitations
 
-Annual data only; no restatement tracking; no currency conversion (ratios are unit-free, absolute
-values are in the reporting currency); fiscal years are not calendar-aligned across companies;
-sector peer valuation is not implemented; data quality is bounded by Yahoo Finance.
+Models use annual statements. Quarterly and translated views are available through statements. Scan
+amounts use reporting currency. Fiscal years may differ between companies.
+Peer context requires an explicit cohort; data quality is bounded by Yahoo Finance.
 
 ## Quality metrics (v0.3.3, `isoline/core/engines/quality.py`)
 
@@ -90,3 +90,27 @@ All flow items are for the latest fiscal year; return denominators use the avera
 | Share count change | (Shares t - Shares t-1) / Shares t-1 |
 
 Verification: every row is covered by a hand-computed test in `tests/test_scores.py`, including the DuPont identity. Not yet verified against live provider data.
+
+## Annual indicators and history
+
+The additional annual indicators use the period end in `score_history`. Years appear
+oldest first, with up to ten available years. Each lookback stops at a missing fiscal
+year (accepted spacing 340–390 days). Period-end balances are used unless otherwise
+specified. Missing inputs produce null with a reason. Historical values reflect the
+latest available filings, which may include restatements.
+
+| Indicator | Definition and reference |
+|---|---|
+| Montier C | Count of six year-over-year tests. Net income less CFO increases, receivables/sales rises, inventory/cost of sales rises, other current assets/sales rises, cash-flow depreciation (possibly including amortization) / gross PPE falls, assets grow over 10%. All six are required. Adaptation of Montier (2008), *Cooking the Books, or, More Sailing Under the Black Flag*. |
+| Zmijewski | Rounded X = −4.3 − 4.5 × net income/assets + 5.7 × liabilities/assets − 0.004 × current assets/current liabilities. Zmijewski (1984), *Methodological Issues Related to the Estimation of Financial Distress Prediction Models*. This is a discriminant index, not a probability. |
+| Springate | S = (1.03 × working capital + 3.07 × EBIT + 0.4 × sales)/assets + 0.66 × pretax income/current liabilities. Springate (1978), *Predicting the Possibility of Failure in a Canadian Firm*, Simon Fraser University. |
+| Sloan cash proxy | (net income − operating cash flow) / mean beginning and ending assets. Cash-flow adaptation of Sloan (1996), *Do Stock Prices Fully Reflect Information in Accruals and Cash Flows About Future Earnings?* The original study used balance-sheet accruals. |
+| Graham number | √(22.5 × annual diluted EPS × closing equity / ordinary shares). Positive inputs only. Graham, *The Intelligent Investor*, chapter 14, combined P/E and P/B ceiling. Annual EPS substitutes for normalized earnings. |
+| Greenblatt components | Earnings yield = EBIT / current enterprise value in matching currency. Return on capital = EBIT / (current assets − current liabilities + net PPE). Positive denominators only. Simplified working capital includes cash and short debt. Greenblatt, *The Little Book That Beats the Market*, appendix. |
+| Rule of 40 | Revenue change / prior revenue + (CFO − absolute capex) / current revenue. Decimal 0.40 denotes 40 points. Software industry only. FCF-margin variant of Brad Feld (2015), *The Rule of 40% for a Healthy SaaS Company*. Heuristic only. |
+
+Working capital is current assets less current liabilities. EBIT can use reported operating
+income as a proxy. A growth rate uses positive prior balances. Isoline flags receivables
+or inventory that grew and outpaced sales growth by over ten percentage points as
+low-severity review items. Share count growth above 5% and positive earnings with
+negative free cash flow are medium-severity checks. These thresholds are house rules.

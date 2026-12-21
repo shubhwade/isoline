@@ -84,7 +84,7 @@ th,td{padding:5px 8px;text-align:left;vertical-align:top}
 table.data thead th{font-size:11.5px;font-weight:700;border-bottom:1px solid #1a1a1a;vertical-align:bottom}
 table.data tbody td{border-bottom:1px solid #e3e3e3}
 .num{text-align:right;white-space:nowrap}
-.na{color:#777}
+.na{color:#666}
 .good{color:#1d6b3a;font-weight:700}.warn{color:#8a5a00;font-weight:700}.bad{color:#b42318;font-weight:700}.neutral{font-weight:700}
 .mean{color:#333;font-size:12.5px}
 table.fs{table-layout:fixed;margin-top:4px}
@@ -124,6 +124,16 @@ footer.rep{margin-top:8px;color:#555;font-size:10.5px;display:flex;justify-conte
 td.base{font-weight:700;text-decoration:underline}
 @media (max-width:760px){.page{padding:20px 16px;margin:0}table.kd td{display:inline-block;width:50%;border-right:0;border-bottom:1px solid #ddd}
 .two{grid-template-columns:minmax(0,1fr)}dl.gloss,ol.toc{columns:1}.scroll{overflow-x:auto}table.fs{min-width:620px}h1{font-size:22px}}
+@media screen{.toc a{display:inline-block;min-height:24px}.scroll:focus-visible{outline:2px solid currentColor;outline-offset:2px}}
+@media screen and (prefers-color-scheme: dark){
+.page table.fs :is(th.lbl,.an,tr.memo td,td.cur){color:#cececd}
+body{background:#101010;color:#f3f3f1}.page{background:#191919}
+.page :is(.top,.top b,.k,.c,.cap,.what,.mean,.na,.note,.disc,.rep,.ident,.lbl,.src,.memo td,.cur,dd){color:#c5c5c1}
+.page :is(.howto,.howto b){background:#292929;color:#eee}
+.page :is(h2,th,td,table,.top,.disc){border-color:#777!important}
+.good{color:#82df9c}.bad{color:#ff918b}.warn{color:#ffd17c}
+.chart svg{background:white}
+}
 @page{size:A4;margin:15mm 14mm 17mm;
 @bottom-left{content:"__FOOT__";font:7.5pt Arial,Helvetica,sans-serif;color:#555}
 @bottom-right{content:"Page " counter(page) " of " counter(pages);font:7.5pt Arial,Helvetica,sans-serif;color:#555}}
@@ -395,7 +405,7 @@ def _metric_table(rows: Sequence[tuple[str, str, tuple[str, str] | None, str]], 
             for label, value, _status, meaning in rows
         )
         return (
-            '<div class="scroll"><table class="data"><colgroup><col style="width:24%"><col style="width:13%"><col></colgroup>'
+            '<div class="scroll" tabindex="0"><table class="data"><colgroup><col style="width:24%"><col style="width:13%"><col></colgroup>'
             f'<thead><tr><th>Item</th><th class="num">Value</th><th>&nbsp;&nbsp;What it means</th></tr></thead><tbody>{body}</tbody></table></div>'
         )
     body = "".join(
@@ -404,7 +414,7 @@ def _metric_table(rows: Sequence[tuple[str, str, tuple[str, str] | None, str]], 
         for label, value, status, meaning in rows
     )
     return (
-        '<div class="scroll"><table class="data"><colgroup><col style="width:24%"><col style="width:11%">'
+        '<div class="scroll" tabindex="0"><table class="data"><colgroup><col style="width:24%"><col style="width:11%">'
         '<col style="width:13%"><col></colgroup><thead><tr><th>Measure</th><th class="num">Value</th>'
         f"<th>Reading</th><th>What it means</th></tr></thead><tbody>{body}</tbody></table></div>"
     )
@@ -447,6 +457,8 @@ def _notes_list(notes: Sequence[str]) -> str:
 
 
 def _source(r: ScanResult) -> str:
+    if r.source:
+        return r.source
     notes = " ".join(r.notes).lower()
     return "SEC EDGAR (XBRL company facts)" if "sec edgar" in notes else "Yahoo Finance (yfinance)"
 
@@ -523,7 +535,7 @@ def _statement_table(
         analysis = f'<td class="num an">{yoy}</td>' + (f'<td class="num an">{share}</td>' if base_name else "")
         rows.append(f'<tr class="{cls}"><td class="l">{label}</td>{"".join(cells)}{analysis}</tr>')
     return (
-        f'<div class="scroll"><table class="fs"><colgroup>{widths}</colgroup><thead><tr><th class="lbl">Fiscal year ended</th>'
+        f'<div class="scroll" tabindex="0"><table class="fs"><colgroup>{widths}</colgroup><thead><tr><th class="lbl">Fiscal year ended</th>'
         f"{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
     )
 
@@ -820,7 +832,7 @@ def _dcf_section(r: ScanResult, num: str) -> str:
         sens_html = (
             _sub("How the value changes with the assumptions")
             + f'<p class="cap">Value {unit} ({cur}). Rows: long-run growth. Columns: discount rate. The base case is underlined.</p>'
-            + f'<div class="scroll"><table class="data"><thead><tr><th>Long-run growth</th>{head}</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>'
+            + f'<div class="scroll" tabindex="0"><table class="data"><thead><tr><th>Long-run growth</th>{head}</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>'
         )
     headline = val(d.get("equity_value"), d.get("per_share"))
     price_line = ""
@@ -908,7 +920,7 @@ def scan_report(r: ScanResult) -> str:
     models = (
         _sub("Piotroski F-score: nine health tests")
         + f'<p class="what">{score_line}</p>'
-        + '<div class="scroll"><table class="data"><thead><tr><th>Test</th><th>Area</th><th>Result</th></tr></thead><tbody>'
+        + '<div class="scroll" tabindex="0"><table class="data"><thead><tr><th>Test</th><th>Area</th><th>Result</th></tr></thead><tbody>'
         + "".join(sig_rows) + "</tbody></table></div>"
         + _sub("Distress and accounting checks")
         + _metric_table(
@@ -921,7 +933,7 @@ def scan_report(r: ScanResult) -> str:
     )
     if r.red_flags:
         flag_rows = "".join(
-            f"<tr><td>{f.label[:1].upper() + f.label[1:]}</td><td class=\"num\">{_num(f.value) if isinstance(f.value, (int, float)) else f.value}</td>"
+            f"<tr><td>{f.label[:1].upper() + f.label[1:]} {f.explanation}</td><td class=\"num\">{_num(f.value) if isinstance(f.value, (int, float)) else f.value}</td>"
             f"<td>{_tag(f.severity.capitalize(), 'bad' if f.severity == 'high' else 'warn')}</td></tr>"
             for f in r.red_flags
         )
@@ -930,6 +942,18 @@ def scan_report(r: ScanResult) -> str:
         models += '<p class="note">No red flags were triggered by the checks that could be run.</p>'
 
     charts = _charts(r)
+    if r.score_history:
+        dates = [row["period"] for row in r.score_history]
+        for key in r.score_history[-1]["metrics"]:
+            vals = [row["metrics"][key] for row in r.score_history]
+            title = key.replace("_", " ").capitalize()
+            if sum(v is not None for v in vals) >= 2:
+                charts += _chart(title, [d[:4] for d in dates], [(title, vals)], "")
+        latest = r.score_history[-1]
+        models += _sub("Annual indicators · " + dates[-1])
+        models += _metric_table([(k.replace("_", " "), _num(v, 4), None, latest["reasons"].get(k, "Derived from reported figures"))
+                                 for k, v in latest["metrics"].items()])
+        models += '<p class="note">Rates are decimal fractions. Rule of 40 is a software heuristic. Graham number is in reporting currency per share. These indicators are not investment advice.</p>'
     sections = [("summary", "Summary"), ("statements", "Financial statements"), ("ratios", "Key measures explained"),
                 ("models", "Health scores and red flags"), ("dcf", "What could the business be worth?")]
     if charts:
@@ -1086,7 +1110,7 @@ def screen_report(results: Sequence[ScanResult], criteria: str = "") -> str:
     head = ('<thead><tr><th>Ticker</th><th>Company</th><th class="num">F-score</th><th class="num">Altman Z″</th>'
             '<th class="num">Debt / equity</th><th class="num">P/E</th><th class="num">Revenue growth</th><th>Health</th></tr></thead>')
     if results:
-        table = f'<div class="scroll"><table class="data">{head}<tbody>{_list_table(results)}</tbody></table></div>'
+        table = f'<div class="scroll" tabindex="0"><table class="data">{head}<tbody>{_list_table(results)}</tbody></table></div>'
     else:
         table = '<p class="note">No company passed the screen, or none had enough data to be scored.</p>'
     explain = ('<p class="what">A screen keeps only the companies that meet every rule below. '
@@ -1120,7 +1144,7 @@ def portfolio_report(results: Sequence[ScanResult], requested: Sequence[str] = (
     head = ('<thead><tr><th>Ticker</th><th>Company</th><th class="num">F-score</th><th class="num">Altman Z″</th>'
             '<th class="num">D / E</th><th class="num">P/E</th><th class="num">Revenue growth</th><th class="num">ROE</th>'
             "<th>Health</th><th>Concern</th></tr></thead>")
-    table = f'<div class="scroll"><table class="data">{head}<tbody>{_list_table(results, extra=True)}{averages if results else ""}</tbody></table></div>'
+    table = f'<div class="scroll" tabindex="0"><table class="data">{head}<tbody>{_list_table(results, extra=True)}{averages if results else ""}</tbody></table></div>'
     analysed = {r.ticker.upper() for r in results}
     missing = [t for t in requested if t.upper() not in analysed and t.upper().split(".")[0] not in analysed]
     flagged = sum(1 for r in results if r.red_flags)
@@ -1148,3 +1172,20 @@ def portfolio_report(results: Sequence[ScanResult], requested: Sequence[str] = (
         + _section("4", "glossary", "Glossary", _glossary())
     )
     return _page("Portfolio overview", "Portfolio report", f"{len(results)} companies", body, "Yahoo Finance (yfinance)")
+
+
+def peer_report(result: Any) -> str:
+    """Render the supplied distributions without calling a provider."""
+    from html import escape
+
+    rows = ""
+    for name, d in result.distributions.items():
+        cells = "".join(f'<td class="num">{_num(d[key])}</td>' for key in ("value", "n", "q1", "median", "q3", "percentile"))
+        rows += f'<tr><td>{escape(name)}</td>{cells}<td>{escape(d["reason"] or "")}</td></tr>'
+    headings = "".join(f"<th>{h}</th>" for h in ("Metric", "Target", "N", "Q1", "Median", "Q3", "Percentile", "Notes"))
+    body = f'<p>Raw percentile against selected peers. Higher means larger. Rates use decimals. Fiscal dates may differ.</p><div class="scroll" tabindex="0"><table class="data"><thead><tr>{headings}</tr></thead><tbody>{rows}</tbody></table></div>'
+    for ticker, details in result.periods.items():
+        body += f'<p>{escape(ticker)} · {escape(str(details["period"] or "n/a"))} · {escape(str(details["currency"] or "n/a"))} · {escape(details["source"])}</p>'
+    for ticker, reason in result.skipped.items():
+        body += f'<p>Skipped {escape(ticker)} · {escape(reason)}</p>'
+    return _page(escape(result.ticker), "Peer comparison", escape(", ".join(result.members)), body, "See each company above")

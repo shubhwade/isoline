@@ -26,14 +26,34 @@ def _default_dcf(financials: dict[str, Any], ticker: str) -> dict[str, Any] | No
 
 
 class IsolineScanner:
+    def __init__(self, provider: str | None = None, refresh: bool = False):
+        self.provider = provider
+        self.refresh = refresh
+
     def scan(self, ticker: str) -> ScanResult:
         start = time.time()
-        financials = load_financials(ticker)
-        valuation = ValuationEngine().run(financials)
-        health = HealthEngine().run(financials)
-        growth = GrowthEngine().run(financials)
-        flags = FlagsEngine().run(financials)
-        quality = QualityEngine().run(financials)
+        from isoline.core.validation import validate_ticker
+
+        ticker = validate_ticker(ticker)
+        if self.provider:
+            from isoline.core.providers import fetch
+
+            financials = fetch(ticker, self.provider, refresh=self.refresh, loader=load_financials)
+        else:
+            financials = load_financials(ticker)
+        from isoline.core.research import enrich, windows
+
+        periods = windows(financials)
+        latest = periods[0][1] if periods else financials
+        info = latest.get("info") or {}
+        if info.get("currency") and info.get("financialCurrency") and info["currency"] != info["financialCurrency"]:
+            latest = {**latest, "info": {**info, "marketCap": None}}
+            financials = {**financials, "notes": [*financials.get("notes", []), "Quote and reporting currencies differ. Market cap ratios withheld."]}
+        valuation = ValuationEngine().run(latest)
+        health = HealthEngine().run(latest)
+        growth = GrowthEngine().run(latest)
+        flags = FlagsEngine().run(latest)
+        quality = QualityEngine().run(latest)
         duration_ms = int((time.time() - start) * 1000)
 
         resolved_ticker = financials.get("info", {}).get("symbol") or ticker
@@ -47,23 +67,7 @@ class IsolineScanner:
             or financials.get("info", {}).get("exchangeTimezoneName")
             or "unknown"
         )
-        brief = generate_brief(
-            ScanResult(
-                ticker=resolved_ticker,
-                company=company,
-                exchange=exchange,
-                scan_duration_ms=duration_ms,
-                valuation=valuation,
-                health=health,
-                growth=growth,
-                red_flags=flags.red_flags,
-                highest_concern=flags.highest_concern,
-                analyst_brief="",
-                beneish_m=flags.beneish_m,
-            )
-        )
-
-        return ScanResult(
+        result = ScanResult(
             ticker=resolved_ticker,
             company=company,
             exchange=exchange,
@@ -73,14 +77,19 @@ class IsolineScanner:
             growth=growth,
             red_flags=flags.red_flags,
             highest_concern=flags.highest_concern,
-            analyst_brief=brief,
+            analyst_brief="",
             beneish_m=flags.beneish_m,
             notes=[*financials.get("notes", []), *health.notes, *flags.notes, *quality.notes],
             quality=quality,
             history=HistoryEngine().run(financials),
             statements=StatementsEngine().run(financials),
-            dcf=_default_dcf(financials, resolved_ticker),
+            dcf=_default_dcf(latest, resolved_ticker),
         )
+
+        enrich(result, financials, periods)
+        result.scan_duration_ms = int((time.time() - start) * 1000)
+        result.analyst_brief = generate_brief(result)
+        return result
 
     def compare(self, ticker_a: str, ticker_b: str) -> CompareResult:
         from concurrent.futures import ThreadPoolExecutor

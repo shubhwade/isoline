@@ -34,6 +34,15 @@ isoline value MSFT --json
 
 DCF estimate with scenarios and a sensitivity grid. See [Valuation](valuation.md) for the method and assumptions.
 
+## reverse
+
+```bash
+isoline reverse AAPL
+isoline reverse MSFT --price 350 --discount 0.09 --terminal 0.025 --years 7 --json
+```
+
+Find the year-one free cash flow growth implied by a share price. Omit `--price` for a matching quote or supply a positive price per share in the reporting currency. See [Reverse DCF](valuation.md#reverse-dcf) for limits and examples. Available from source until the next release.
+
 ## statements
 
 ```bash
@@ -77,7 +86,7 @@ pip install "isoline[tui]"
 isoline tui
 ```
 
-Opens the full-screen terminal interface: four modes (scan, valuation, compare, screen), a command palette on Ctrl+K and session history. See [Terminal interface](terminal.md).
+Opens the full-screen terminal interface: six modes (scan, valuation, compare, screen, peers, watchlist), a command palette on Ctrl+K and session history. See [Terminal interface](terminal.md).
 
 ## serve
 
@@ -90,3 +99,59 @@ Starts the MCP server over stdio. See [MCP](mcp.md).
 ## info
 
 Prints version, Python version, data source and coverage.
+
+## cache
+
+```bash
+isoline scan AAPL --refresh --no-report
+isoline cache info
+isoline cache clear
+isoline statements MSFT --period quarterly
+isoline statements MSFT --period ttm --currency EUR
+isoline statements AAPL --provider sec
+```
+
+See [data providers](providers.md) for sources, expiration and currency treatment.
+
+## peers
+
+```bash
+isoline peers AAPL MSFT HPQ DELL --export peers.html
+isoline peers AAPL MSFT HPQ DELL --json
+```
+
+Choose companies with comparable accounting and business models. Supply tickers or set
+[config peers](providers.md). The subject is excluded. Percentile is 100 × (number below
+plus half the ties) / usable peers. Quartiles use linear interpolation at (n − 1) × p
+(Hyndman & Fan type 7). At least two usable peers are required per measure. Larger
+does not always mean stronger. Monetary measures require matching currency.
+Dates are the latest available per company, not necessarily the same. HTML, CSV and JSON
+are supported. JSON includes skipped symbols and source details.
+
+## watch
+
+```bash
+isoline watch add AAPL MSFT GOOG
+isoline watch list
+isoline watch run --where "roe>0.12" --sort=-roe
+isoline watch remove GOOG
+```
+
+The local watchlist survives cache clearing. Use `--json` for automation.
+
+### Custom screening
+
+```bash
+isoline screen --universe IT --where "piotroski>=7 and altman_z>3" --sort=-roe --limit 5 --json
+printf 'ticker\nAAPL\nMSFT\nGOOG\n' > tech.csv
+isoline screen --universe tech.csv --where "fcf_margin>0.10" --export screen.csv --no-report
+```
+
+Use a one-column UTF-8 ticker file (optional ticker header, up to 500 symbols) or
+IT and Banking example groups. These are examples, not live index memberships.
+A custom `--where` replaces the legacy thresholds. Join numeric comparisons with
+`and`. Operators are `>`, `>=`, `<`, `<=`, `==`, `!=`. Names are the numeric
+fields in health, growth, valuation and quality, plus beneish_m, piotroski (alias
+of piotroski_f) and the annual indicators. Rates are fractions. Prefix the sort
+key with a minus for descending order. Missing filter and sort values are skipped.
+Use `--json` for matches and reasons, without writing reports.

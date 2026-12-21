@@ -1,7 +1,21 @@
 # Changelog
 
-## Unreleased
+## v0.10.0 - unreleased preview
+
+### Added
+- Peer median, quartiles and percentile ranks, saved watchlists and safe custom screens with reasons for exclusions.
+- Quarterly and trailing statements, dated FX translations, provider selection, SQLite snapshots and SEC revision notes.
+- Annual score charts, Montier, Springate, Zmijewski, Graham, Greenblatt components, the Sloan cash proxy, software Rule of 40 and plain-language cash flow checks.
+- JSON schemas, typed analysis and peer dataframes, MCP research tools and a synthetic reverse valuation demo.
+- Reverse DCF in `isoline reverse`, `isoline.sdk.reverse` and the MCP `reverse` tool. Solve for the first year of free cash flow growth implied by a quote or a hypothetical share price, inspect the annual cash flows and stress-test the discount rate.
+- Keyboard peer and watchlist views plus custom filters in the terminal interface.
+
+### Changed
+- Annual calculations align dates. Incomplete or inconsistent fiscal periods and currency mismatches may now suppress unreliable values. No commands or keys removed. See docs/migration.md.
+- The CLI version check skips the analysis stack. The website serves local fonts and supports same-origin requests.
+
 ### Fixed
+- CSV exports keep zero scores and ratios distinct from missing data. The TUI sector screen now passes the same defaults as the CLI.
 - The README download badge showed only the last 30 days (979) because no pepy.tech API key is set. It now shows all-time downloads of `isoline` and the legacy `telmus` combined as one number (16.7k at the time of writing), read from pepy.tech's public badge when no key is set. If a count cannot be read, the previous badge stays instead of a partial or estimated figure.
 - Each nightly badge update also triggered a failed Vercel preview, because the `badges` branch holds only the badge data and has no `website/` folder. The branch now carries a Vercel config that skips deployment.
 

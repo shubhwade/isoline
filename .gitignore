@@ -29,3 +29,5 @@ site/
 # OS
 .DS_Store
 Thumbs.db
+!docs/assets/sample-report.html
+!website/sample-report.html

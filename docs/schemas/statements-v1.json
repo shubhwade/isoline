@@ -1,0 +1,123 @@
+{
+  "$defs": {
+    "StatementLine": {
+      "description": "One line of a financial statement; ``values`` align with the periods, newest first.",
+      "properties": {
+        "computed": {
+          "default": false,
+          "title": "Computed",
+          "type": "boolean"
+        },
+        "group": {
+          "default": "",
+          "title": "Group",
+          "type": "string"
+        },
+        "key": {
+          "default": "",
+          "title": "Key",
+          "type": "string"
+        },
+        "kind": {
+          "default": "item",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "per_share": {
+          "default": false,
+          "title": "Per Share",
+          "type": "boolean"
+        },
+        "sign": {
+          "default": 1,
+          "title": "Sign",
+          "type": "integer"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "values",
+        "kind",
+        "key",
+        "group",
+        "sign",
+        "per_share",
+        "computed"
+      ],
+      "title": "StatementLine",
+      "type": "object"
+    }
+  },
+  "$id": "https://shubhwade.github.io/isoline/schemas/statements-v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Up to four fiscal years of the three statements, newest first.",
+  "properties": {
+    "balance": {
+      "items": {
+        "$ref": "#/$defs/StatementLine"
+      },
+      "title": "Balance",
+      "type": "array"
+    },
+    "cashflow": {
+      "items": {
+        "$ref": "#/$defs/StatementLine"
+      },
+      "title": "Cashflow",
+      "type": "array"
+    },
+    "currency": {
+      "title": "Currency",
+      "type": "string"
+    },
+    "income": {
+      "items": {
+        "$ref": "#/$defs/StatementLine"
+      },
+      "title": "Income",
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "periods": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Periods",
+      "type": "array"
+    }
+  },
+  "required": [
+    "periods",
+    "currency",
+    "income",
+    "balance",
+    "cashflow",
+    "notes"
+  ],
+  "title": "StatementsResult",
+  "type": "object"
+}

@@ -60,3 +60,19 @@ def test_screen_reports_skipped_tickers() -> None:
     assert "matches" in out and "skipped" in out
     with pytest.raises(ValueError, match="Unknown sector"):
         _call("screen", {"sector": "Pharma"})
+
+
+def test_reverse_price():
+    from tests.test_dcf import _fin as financials
+
+    with patch("isoline.core.loaders.load_financials", return_value=financials([150], [-50])):
+        result = _call("reverse", {"ticker": "X", "price": 10, "terminal": 0, "years": 1})
+        assert result["result"]["implied_growth"] == 0
+
+
+def test_research_tools():
+    with patch("isoline.core.scanner.load_financials", side_effect=_fin):
+        assert _call("peers", {"ticker": "X", "members": ["Y", "Z"]})["result"]["members"] == ["Y", "Z"]
+        assert _call("history", {"ticker": "X"})["history"]
+        assert "red_flags" in _call("red_flags", {"ticker": "X"})
+        assert _call("screen", {"universe": ["X"], "where": "piotroski>=7"})["matches"]

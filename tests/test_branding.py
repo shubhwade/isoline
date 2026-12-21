@@ -66,7 +66,7 @@ def test_website_assets_match_docs_assets() -> None:
     from pathlib import Path
 
     root = Path(__file__).parents[1]
-    for name in ("sample-report.png", "og.png"):
+    for name in ("sample-report.png", "sample-report.html", "og.png"):
         assert (root / "website" / name).read_bytes() == (root / "docs" / "assets" / name).read_bytes(), name
     page = (root / "website" / "index.html").read_text(encoding="utf-8")
     assert 'src="sample-report.png"' in page and "raw.githubusercontent.com" not in page

@@ -6,13 +6,13 @@ layers sources, says which one produced each result, and shows `n/a` rather than
 | Source | Status | Coverage | Limits (researched Nov 2026) |
 |---|---|---|---|
 | Yahoo Finance via `yfinance` | **primary** | Global tickers, price and market cap, statements | Unofficial, no SLA or key; rate limits and label drift (handled in `labels.py`, retry/backoff). Check Yahoo's terms before commercial use. |
-| SEC EDGAR XBRL "company facts" | **fallback, implemented (0.5.0)** | US filers only; annual 10-K figures, about five years | Free, no key. SEC asks for a declared User-Agent and at most 10 requests/second. No live price, so valuation multiples are `n/a` from this source. Set `ISOLINE_CONTACT` to your email or site. |
-| Financial Modeling Prep | not integrated | 250 requests/day on the free plan, end-of-day; free statements limited | Needs the user's own key; global coverage is paid. Candidate for an optional, key-based provider. |
+| SEC EDGAR XBRL "company facts" | **fallback, implemented (0.5.0)** | US filers only; available annual 10-K history | Free, no key. SEC asks for a declared User-Agent and at most 10 requests/second. No live price, so valuation multiples are `n/a` from this source. Set `ISOLINE_CONTACT` to your email or site. |
+| Financial Modeling Prep | optional keyed adapter | 250 requests/day on the free plan, end-of-day; free statements limited | Needs the user's own key; global coverage is paid. See the provider guide for setup. |
 | Alpha Vantage | not integrated | 25 requests/day on the free key | Too small for compare/screen workloads. |
 | Finnhub | not integrated | 60 calls/minute free, US only | Standardised statements are not in the free tier. |
 | NSE/BSE filings (India) | planned, unresearched | | Terms of use must be checked before any integration. |
 | User CSV/Excel import | planned | | Lets users bring licensed data. |
-| Paid APIs | not used | | Nothing is purchased by this project. |
+| Paid APIs | optional | | Nothing is purchased by this project. |
 
 ## How the fallback works
 

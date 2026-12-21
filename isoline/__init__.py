@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import typing
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
-__all__ = ["CompareResult", "ScanResult", "IsolineScanner", "__version__", "compare", "scan"]
+__all__ = ["CompareResult", "ScanResult", "IsolineScanner", "__version__", "compare", "scan", "analyze"]
 
 _LAZY = {
+    "analyze": ("isoline.sdk", "scan"),
     "scan": ("isoline.sdk", "scan"),
     "compare": ("isoline.sdk", "compare"),
     "IsolineScanner": ("isoline.sdk", "IsolineScanner"),

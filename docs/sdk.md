@@ -5,10 +5,11 @@ pip install isoline
 ```
 
 ```python
+from isoline.sdk import reverse, statements, value
 from isoline import scan, compare, IsolineScanner, ScanResult, CompareResult
 ```
 
-`import isoline` is lightweight; the SDK loads on first use. Everything here is tested offline in `tests/test_sdk.py`. Names not listed on this page are internal and may change.
+`import isoline` is lightweight; the SDK loads on first use. Everything here is tested offline in `tests/test_sdk.py` and `tests/test_reverse.py`. Names not listed on this page are internal and may change.
 
 ## Functions
 
@@ -18,6 +19,7 @@ from isoline import scan, compare, IsolineScanner, ScanResult, CompareResult
 | `compare(ticker_a, ticker_b)` | `CompareResult` (`.ticker_a`, `.ticker_b`, `.result_a`, `.result_b`) |
 | `isoline.sdk.compare_to_dataframe(compare_result)` | `pandas.DataFrame` indexed by metric, one column per ticker |
 | `statements(ticker)` | `StatementsResult` or `None`: `periods` (ISO dates, newest first), `currency`, `income` / `balance` / `cashflow` as lists of `StatementLine(label, values, kind, key, group, sign, per_share, computed)`, `notes` |
+| `reverse(ticker, price=None, discount=None, terminal=None, years=5)` | `ReverseDCFResult` with `implied_growth` as a decimal or `None`, `projected_fcf`, `sensitivity` and `notes`. See [Reverse DCF](valuation.md#reverse-dcf). |
 | `value(ticker, discount=None, growth=None, terminal=None, years=5)` | `DCFResult` (same as `isoline value`) |
 | `IsolineScanner().scan(t)` / `.compare(a, b)` | same as above; use when you want one reusable scanner |
 
@@ -94,3 +96,30 @@ open("aapl.json", "w", encoding="utf-8").write(scan("AAPL").to_json())
 ```
 
 Data comes from Yahoo Finance via `yfinance` (unofficial, may be delayed or incomplete). Output is screening statistics, not investment advice.
+
+## Research
+
+```python
+import isoline
+from isoline.sdk import peers
+
+company = isoline.analyze("AAPL")
+print(company.to_frame())  # annual score history
+print(peers("AAPL", ["MSFT", "HPQ", "DELL"]).to_frame())
+```
+
+`analyze` is a lazy alias of scan. ScanResult adds source, reporting_currency,
+score_history and explanations on RedFlag. Missing annual measurements include
+a reason in the same period's reasons dictionary.
+
+## API reference
+
+::: isoline.sdk.reconciler
+    options:
+      show_source: false
+      members:
+        - scan
+        - compare
+        - statements
+        - value
+        - reverse

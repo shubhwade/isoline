@@ -4,6 +4,7 @@ import pandas as pd
 
 from isoline.core.dcf import DCFResult, run_dcf
 from isoline.core.result import CompareResult, ScanResult, StatementsResult
+from isoline.core.reverse import ReverseDCFResult, run_reverse_dcf
 from isoline.core.scanner import IsolineScanner
 
 
@@ -80,3 +81,32 @@ def compare_to_dataframe(compare_result: CompareResult) -> pd.DataFrame:
     return pd.DataFrame(
         rows, columns=["metric", compare_result.ticker_a, compare_result.ticker_b]
     ).set_index("metric")
+
+
+def reverse(
+    ticker: str,
+    price: float | None = None,
+    discount: float | None = None,
+    terminal: float | None = None,
+    years: int = 5,
+) -> ReverseDCFResult:
+    """Solve for year-one FCF growth at a per-share price in reporting currency."""
+    from isoline.core.dcf import DEFAULT_DISCOUNT, DEFAULT_TERMINAL
+    from isoline.core.loaders import load_financials
+    from isoline.core.validation import InvalidInputError, bounded_number, validate_ticker
+
+    t = validate_ticker(ticker)
+    rate = bounded_number(discount, "discount", 0, 1, DEFAULT_DISCOUNT)
+    tg = bounded_number(terminal, "terminal", -0.05, 0.2, DEFAULT_TERMINAL)
+    if rate <= tg:
+        raise InvalidInputError("Discount rate must exceed terminal growth.")
+    if type(years) is not int or not 1 <= years <= 15:
+        raise InvalidInputError("Years must be an integer from 1 to 15.")
+    if price is not None:
+        price = bounded_number(price, "price", 0, float("inf"), 0)
+        if price <= 0:
+            raise InvalidInputError("Price must be positive.")
+    result = run_reverse_dcf(load_financials(t), t, price, rate, tg, years)
+    if discount is None:
+        result.notes.append(f"The default discount rate of {rate:.1%} is illustrative. Set --discount to change it.")
+    return result

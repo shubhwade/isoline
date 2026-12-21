@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+import typing
 
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, LineChart, Reference
@@ -107,7 +108,7 @@ class ExcelExporter:
                 max_len = max(max_len, len(val_str))
             ws.column_dimensions[col_letter].width = max(max_len + 3, 12)
 
-    def _val(self, v: typing.Any) -> any:
+    def _val(self, v: typing.Any) -> typing.Any:
         if v is None:
             return "n/a"
         try:
@@ -117,7 +118,7 @@ class ExcelExporter:
         except (ValueError, TypeError):
             return str(v)
 
-    import typing
+
 
     def export(self, result: ScanResult, path: str) -> None:
         wb = Workbook()
@@ -326,7 +327,7 @@ class ExcelExporter:
 
         health_rows = [(m, v, "n/a" if v is None else s, n) for m, v, s, n in health_rows]
         curr_row = 2
-        for m, v, s, note in health_rows:
+        for m, v, s, health_note in health_rows:
             fill = self.fill_alt if curr_row % 2 == 1 else self.fill_white
 
             ws_health.cell(row=curr_row, column=1, value=m)
@@ -359,11 +360,11 @@ class ExcelExporter:
 
             curr_row += 1
 
-            if note:
+            if health_note:
                 ws_health.merge_cells(
                     start_row=curr_row, start_column=1, end_row=curr_row, end_column=3
                 )
-                ws_health.cell(row=curr_row, column=1, value=note)
+                ws_health.cell(row=curr_row, column=1, value=health_note)
                 self._style_range(
                     ws_health,
                     f"A{curr_row}:C{curr_row}",
@@ -636,9 +637,9 @@ class ExcelExporter:
             if margin_rows:
                 ws_dash.cell(row=3, column=11, value="Year")
                 ws_dash.cell(row=3, column=12, value="Operating Margin (%)")
-                for i, (yr, val) in enumerate(margin_rows, start=4):
+                for i, (yr, margin_val) in enumerate(margin_rows, start=4):
                     ws_dash.cell(row=i, column=11, value=yr)
-                    ws_dash.cell(row=i, column=12, value=round(val, 2))
+                    ws_dash.cell(row=i, column=12, value=round(margin_val, 2))
                 last = 3 + len(margin_rows)
                 self._style_range(ws_dash, "K3:L3", font=self.font_data_bold, fill=self.fill_alt, border=self.border_all, alignment=Alignment(horizontal="center"))
                 self._style_range(ws_dash, f"K4:L{last}", font=self.font_data, fill=self.fill_white, border=self.border_all, alignment=Alignment(horizontal="center"))
@@ -656,9 +657,9 @@ class ExcelExporter:
             if rev_rows:
                 ws_dash.cell(row=3, column=14, value="Year")
                 ws_dash.cell(row=3, column=15, value="Revenue")
-                for i, (yr, val) in enumerate(rev_rows, start=4):
+                for i, (yr, revenue_val) in enumerate(rev_rows, start=4):
                     ws_dash.cell(row=i, column=14, value=yr)
-                    ws_dash.cell(row=i, column=15, value=val)
+                    ws_dash.cell(row=i, column=15, value=revenue_val)
                 last = 3 + len(rev_rows)
                 self._style_range(ws_dash, "N3:O3", font=self.font_data_bold, fill=self.fill_alt, border=self.border_all, alignment=Alignment(horizontal="center"))
                 self._style_range(ws_dash, f"N4:O{last}", font=self.font_data, fill=self.fill_white, border=self.border_all, alignment=Alignment(horizontal="center"))
@@ -947,7 +948,7 @@ class ExcelExporter:
 
         tot_row = len(results) + 2
 
-        def avg(vals: list[float]) -> float | str:
+        def avg(vals: typing.Sequence[float]) -> float | str:
             return round(sum(vals) / len(vals), 2) if vals else "n/a"
 
         ws.cell(row=tot_row, column=1, value="Average")

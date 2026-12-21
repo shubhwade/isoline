@@ -107,3 +107,21 @@ def test_non_us_ticker_keeps_yahoo_error(monkeypatch):
         loaders.load_financials("INFY.NS")
     loaders.load_financials.cache_clear()
 
+
+
+def test_calendar_frame_and_changed_values():
+    def fetch(url):
+        assert url.endswith("/us-gaap/Assets/USD/CY2023Q4I.json")
+        return {"ccp": "CY2023Q4I", "data": [{"val": 1}]}
+
+    assert edgar.frame("Assets", 2023, 4, instant=True, fetch=fetch)["data"][0]["val"] == 1
+    for args in [("../x", 2023, 4), ("Assets", 2023, 0), ("Assets", 1, 1)]:
+        with pytest.raises(ValueError):
+            edgar.frame(*args, fetch=fetch)
+    with pytest.raises(ValueError):
+        edgar.frame("Assets", 2023, instant=True, fetch=fetch)
+    payload = _facts()
+    pts = payload["facts"]["us-gaap"]["Assets"]["units"]["USD"]
+    pts.append({**pts[-1], "filed": "2025-01-01", "val": 9999})
+    bundle = edgar.build_bundle("ACME", "Acme", payload)
+    assert any("Assets" in n and "2023-12-31" in n for n in bundle["notes"])

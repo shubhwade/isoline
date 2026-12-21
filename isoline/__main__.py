@@ -1,4 +1,4 @@
-from isoline.cli.app import app
+from isoline.cli.entry import main
 
 if __name__ == "__main__":
-    app()
+    main()

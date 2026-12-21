@@ -16,7 +16,6 @@ from rich.table import Table
 from isoline import __version__
 from isoline.branding import BRAND
 from isoline.core.comparison import SECTIONS, all_metrics, format_value, stronger
-from isoline.core.errors import IsolineError
 from isoline.core.result import ScanResult
 from isoline.core.scanner import IsolineScanner
 from isoline.exporters._safe import safe_csv_writer
@@ -137,6 +136,11 @@ def _pct(value: float | None) -> Pct | None:
     return None if value is None else Pct(value)
 
 
+def _csv_value(value: object) -> object:
+    """Zero is a reported number, distinct from unavailable."""
+    return "n/a" if value is None else value
+
+
 def _format_metric(value: typing.Any | None) -> str:
     if value is None:
         return "n/a"
@@ -247,7 +251,7 @@ def _render_compare_chart(
 
     for metric, val_a, val_b in metrics:
 
-        def make_bar(v, c):
+        def make_bar(v: object, c: str) -> str:
             if v is None or not isinstance(v, (int, float)):
                 return "n/a"
             bar_len = int((abs(v) / max_val) * 15)
@@ -304,17 +308,33 @@ def _print_scan(result: ScanResult) -> None:
             ("Cash conversion (days)", q.cash_conversion_cycle_days, None),
         ]
         console.print(_render_section("Quality", quality_metrics))
+    if result.score_history:
+        table = Table("Annual · oldest first", "Trend", "Latest")
+        for name in result.score_history[-1]["metrics"]:
+            values = [row["metrics"][name] for row in result.score_history]
+            known = [v for v in values if v is not None]
+            if not known:
+                continue
+            low, high = min(known), max(known)
+            spark = "".join("·" if v is None else "▁▂▃▄▅▆▇█"[round((v-low)*7/(high-low or 1))] for v in values)
+            table.add_row(name.replace("_", " "), spark, _format_metric(values[-1]))
+        console.print(table)
+        for flag in result.red_flags:
+            if flag.explanation:
+                console.print(escape(flag.explanation))
     console.print(Panel(escape(result.analyst_brief), title="Summary (rule-based)", expand=False))
     for note in result.notes:
         console.print(f"[dim]Note: {escape(note)}[/dim]")
     console.print(
-        "[dim]Screening statistics from public data (Yahoo Finance); not investment advice.[/dim]"
+        "[dim]Screening statistics from financial statements; not investment advice.[/dim]"
     )
 
 
 @app.command()
 def scan(
     ticker: str,
+    provider: str | None = typer.Option(None, "--provider", help="auto, yahoo, sec or fmp"),
+    refresh: bool = typer.Option(False, "--refresh", help="Fetch fresh data and replace the cached snapshot."),
     json_output: bool = typer.Option(False, "--json", help="Print raw JSON output."),
     export: str | None = typer.Option(
         None, "--export", help="Save result to file (.xlsx, .csv, or .json)."
@@ -332,7 +352,9 @@ def scan(
     """
     ticker = _validate_ticker(ticker)
     try:
-        scanner = IsolineScanner()
+        from isoline.core.storage import config
+
+        scanner = IsolineScanner(provider or config().get("provider", "auto"), refresh)
         result = scanner.scan(ticker)
         if json_output:
             typer.echo(result.to_json())  # raw: Rich would wrap lines and eat [brackets]
@@ -365,7 +387,7 @@ def scan(
                         [
                             "Valuation",
                             "P/E ratio",
-                            result.valuation.pe_ratio or "n/a",
+                            _csv_value(result.valuation.pe_ratio),
                             result.valuation.flag or "ok",
                         ]
                     )
@@ -373,7 +395,7 @@ def scan(
                         [
                             "Valuation",
                             "P/B ratio",
-                            result.valuation.pb_ratio or "n/a",
+                            _csv_value(result.valuation.pb_ratio),
                             result.valuation.flag or "ok",
                         ]
                     )
@@ -381,7 +403,7 @@ def scan(
                         [
                             "Valuation",
                             "EV/EBITDA",
-                            result.valuation.ev_ebitda or "n/a",
+                            _csv_value(result.valuation.ev_ebitda),
                             result.valuation.flag or "ok",
                         ]
                     )
@@ -390,7 +412,7 @@ def scan(
                         [
                             "Health",
                             "Piotroski F-score",
-                            result.health.piotroski_f or "n/a",
+                            _csv_value(result.health.piotroski_f),
                             result.health.flag or "ok",
                         ]
                     )
@@ -398,7 +420,7 @@ def scan(
                         [
                             "Health",
                             "Altman Z-score",
-                            result.health.altman_z or "n/a",
+                            _csv_value(result.health.altman_z),
                             result.health.flag or "ok",
                         ]
                     )
@@ -406,7 +428,7 @@ def scan(
                         [
                             "Health",
                             "Debt / Equity",
-                            result.health.debt_to_equity or "n/a",
+                            _csv_value(result.health.debt_to_equity),
                             result.health.flag or "ok",
                         ]
                     )
@@ -414,7 +436,7 @@ def scan(
                         [
                             "Health",
                             "Current ratio",
-                            result.health.current_ratio or "n/a",
+                            _csv_value(result.health.current_ratio),
                             result.health.flag or "ok",
                         ]
                     )
@@ -422,7 +444,7 @@ def scan(
                         [
                             "Health",
                             "Interest coverage",
-                            result.health.interest_coverage or "n/a",
+                            _csv_value(result.health.interest_coverage),
                             result.health.flag or "ok",
                         ]
                     )
@@ -431,7 +453,7 @@ def scan(
                         [
                             "Growth",
                             "Revenue CAGR 3y",
-                            result.growth.revenue_cagr_3y or "n/a",
+                            _csv_value(result.growth.revenue_cagr_3y),
                             result.growth.flag or "ok",
                         ]
                     )
@@ -439,7 +461,7 @@ def scan(
                         [
                             "Growth",
                             "PAT CAGR 3y",
-                            result.growth.pat_cagr_3y or "n/a",
+                            _csv_value(result.growth.pat_cagr_3y),
                             result.growth.flag or "ok",
                         ]
                     )
@@ -447,7 +469,7 @@ def scan(
                         [
                             "Growth",
                             "Margin trend",
-                            result.growth.margin_trend or "n/a",
+                            _csv_value(result.growth.margin_trend),
                             result.growth.flag or "ok",
                         ]
                     )
@@ -455,7 +477,7 @@ def scan(
                         [
                             "Growth",
                             "FCF yield",
-                            result.growth.fcf_yield or "n/a",
+                            _csv_value(result.growth.fcf_yield),
                             result.growth.flag or "ok",
                         ]
                     )
@@ -632,6 +654,10 @@ def value(
 @app.command()
 def statements(
     ticker: str,
+    provider: str | None = typer.Option(None, "--provider"),
+    period: str = typer.Option("annual", "--period", help="annual, quarterly or ttm"),
+    currency: str | None = typer.Option(None, "--currency"),
+    refresh: bool = typer.Option(False, "--refresh"),
     json_output: bool = typer.Option(False, "--json", help="Print raw JSON output."),
     export: str | None = typer.Option(None, "--export", help="Save the statements to a .csv or .json file."),
 ) -> None:
@@ -643,11 +669,27 @@ def statements(
     import json as _json
 
     from isoline.core.engines.statements import StatementsEngine
-    from isoline.core.loaders import load_financials
+    from isoline.core.periods import convert, trailing
+    from isoline.core.providers import fetch
+    from isoline.core.storage import config
 
     ticker = _validate_ticker(ticker)
+    if currency and not re.fullmatch("[a-zA-Z]{3}", currency):
+        raise typer.BadParameter("Use a three-letter currency, e.g. EUR.")
+    if period not in ("annual", "quarterly", "ttm"):
+        raise typer.BadParameter("Choose annual, quarterly or ttm.")
     try:
-        st = StatementsEngine().run(load_financials(ticker))
+        defaults = config()
+        currency = currency or defaults.get("currency")
+        bundle = fetch(ticker, provider or defaults.get("provider", "auto"), period != "annual", refresh)
+        st = StatementsEngine().run(bundle)
+        if st:
+            st.notes.extend(bundle.get("notes", []))
+            st.notes.append(f"{period} · {bundle.get('source', 'source unavailable')} · original currency {st.currency or 'unknown'}")
+            if period == "ttm":
+                trailing(st)
+            if currency:
+                convert(st, currency, refresh)
     except Exception as exc:  # noqa: BLE001
         _fail(exc)
     if st is None:
@@ -657,13 +699,13 @@ def statements(
         typer.echo(_json.dumps(dataclasses.asdict(st), indent=2))
         return
     if export:
-        _export_statements(st, export)
+        _export_statements(st, export, period)
         console.print(f"Saved to {export}")
         return
-    _print_statements(st, ticker)
+    _print_statements(st, ticker, period)
 
 
-def _export_statements(st: typing.Any, path: str) -> None:
+def _export_statements(st: typing.Any, path: str, period: str = "annual") -> None:
     import dataclasses
     import json as _json
 
@@ -675,13 +717,16 @@ def _export_statements(st: typing.Any, path: str) -> None:
         raise typer.BadParameter("--export must end in .csv or .json")
     with open(path, "w", newline="", encoding="utf-8") as handle:
         writer = safe_csv_writer(handle)
-        writer.writerow(["Statement", "Line item", *(f"FY{p[:4]}" for p in st.periods), "Computed"])
+        writer.writerow(["Statement", "Line item", *(f"FY{p[:4]}" if period == "annual" else f"{period} {p}" for p in st.periods), "Computed"])
         for name, lines in (("Income statement", st.income), ("Balance sheet", st.balance), ("Cash flow", st.cashflow)):
             for ln in lines:
                 writer.writerow([name, ln.label, *("" if v is None else v * ln.sign for v in ln.values), "yes" if ln.computed else ""])
+        for note in st.notes:
+            if "Frankfurter" in note:
+                writer.writerow(["FX", note])
 
 
-def _print_statements(st: typing.Any, ticker: str) -> None:
+def _print_statements(st: typing.Any, ticker: str, period: str = "annual") -> None:
     from isoline.exporters.report import _acct, _scale
 
     values = [v for lines in (st.income, st.balance, st.cashflow) for ln in lines if not ln.per_share for v in ln.values]
@@ -696,7 +741,7 @@ def _print_statements(st: typing.Any, ticker: str) -> None:
         table = Table(title=title, title_justify="left", show_lines=False)
         table.add_column("Line item")
         for p in st.periods:
-            table.add_column(f"FY{p[:4]}", justify="right")
+            table.add_column(f"FY{p[:4]}" if period == "annual" else f"{period} {p}", justify="right")
         for ln in lines:
             cells = [_acct(None if v is None else v * ln.sign, 1 if ln.per_share else div, 2 if ln.per_share else nd) for v in ln.values]
             cells = [c.replace('<span class="na">n/a</span>', "n/a") for c in cells]
@@ -775,15 +820,21 @@ def _print_screen(outcome: typing.Any, _sector: str = "") -> None:
     for r in results:
         table.add_row(
             r.ticker,
-            str(r.health.piotroski_f),
-            f"{r.health.debt_to_equity:.2f}",
+            _format_metric(r.health.piotroski_f),
+            _format_metric(r.health.debt_to_equity),
             r.highest_concern,
         )
     console.print(table)
+    console.print("[dim]Screening statistics only. Not investment advice.[/dim]")
 
 
 @app.command()
 def screen(
+    universe: str | None = typer.Option(None, "--universe", help="Ticker file or example sector."),
+    where: str = typer.Option("", "--where"),
+    sort: str = typer.Option("", "--sort", help="Metric, prefix with - for descending."),
+    limit: int = typer.Option(500, "--limit", min=1, max=500),
+    json_output: bool = typer.Option(False, "--json"),
     sector: str = typer.Argument("IT", help="Sector to screen."),
     min_piotroski: int = typer.Option(6, help="Minimum Piotroski score."),
     max_de: float = typer.Option(1.0, help="Maximum debt-to-equity ratio."),
@@ -806,10 +857,27 @@ def screen(
         raise typer.Exit(code=2) from None
 
     try:
-        outcome = screen_sector(sector, min_piotroski, max_de)
-    except IsolineError as exc:
+        from isoline.core.universe import screen_list
+        from isoline.core.universe import universe as resolve
+
+        custom = bool(universe or where or sort or limit != 500)
+        if where and (min_piotroski != 6 or max_de != 1.0):
+            raise InvalidInputError("Put all thresholds in --where instead of combining it with legacy thresholds.")
+        if custom:
+            filters = where or f"piotroski>={min_piotroski} and debt_to_equity<={max_de:.10f}"
+            outcome = screen_list(resolve(universe or sector), filters, sort, limit)
+        else:
+            outcome = screen_sector(sector, min_piotroski, max_de)
+    except InvalidInputError as exc:
+        raise typer.BadParameter(str(exc)) from None
+    except (OSError, ValueError) as exc:
         _fail(exc)
     results = outcome.matches
+    if json_output:
+        import json
+
+        typer.echo(json.dumps({"matches": [r.to_dict() for r in results], "skipped": outcome.skipped}))
+        return
     _print_screen(outcome)
 
     if export:
@@ -848,13 +916,13 @@ def screen(
                         [
                             r.ticker,
                             r.company,
-                            r.valuation.pe_ratio or "n/a",
-                            r.valuation.pb_ratio or "n/a",
-                            r.valuation.ev_ebitda or "n/a",
-                            r.health.piotroski_f or "n/a",
-                            r.health.altman_z or "n/a",
-                            r.growth.revenue_cagr_3y or "n/a",
-                            r.growth.margin_trend or "n/a",
+                            _csv_value(r.valuation.pe_ratio),
+                            _csv_value(r.valuation.pb_ratio),
+                            _csv_value(r.valuation.ev_ebitda),
+                            _csv_value(r.health.piotroski_f),
+                            _csv_value(r.health.altman_z),
+                            _csv_value(r.growth.revenue_cagr_3y),
+                            _csv_value(r.growth.margin_trend),
                             r.highest_concern,
                         ]
                     )
@@ -871,7 +939,7 @@ def screen(
                     if r.growth.revenue_cagr_3y is not None:
                         rev_vals.append(r.growth.revenue_cagr_3y)
 
-                def avg(vals):
+                def avg(vals: typing.Sequence[float]) -> float | str:
                     return round(sum(vals) / len(vals), 2) if vals else "n/a"
 
                 writer.writerow(
@@ -901,6 +969,8 @@ def screen(
     from isoline.exporters.html_dashboard import HtmlDashboardExporter
 
     criteria = f"{sector}: Piotroski F at least {min_piotroski}, debt/equity at most {max_de:g}"
+    if custom:
+        criteria = f"{universe or sector}: {filters}. Sort {sort or 'input order'}, limit {limit}."
     ExcelExporter().export_screen(results, "screen_results.xlsx")
     HtmlDashboardExporter().export_screen(results, "screen_dashboard.html", criteria)
     print("Saved: screen_results.xlsx and screen_dashboard.html")
@@ -1014,4 +1084,146 @@ def powerbi(
         for ticker, why in exporter.failures.items():
             console.print(f"[yellow]Skipped {escape(ticker)}:[/] {escape(why)}")
     except Exception as exc:
+        _fail(exc)
+
+
+@app.command()
+def reverse(
+    ticker: str,
+    price: float | None = typer.Option(None, "--price", help="Per-share price in reporting currency. Defaults to a matching market quote."),
+    discount: float | None = typer.Option(None, "--discount", help="Cost of equity as a decimal (default 0.10)."),
+    terminal: float | None = typer.Option(None, "--terminal", help="Terminal growth (default 0.025)."),
+    years: int = typer.Option(5, "--years", help="Explicit forecast years (1-15)."),
+    json_output: bool = typer.Option(False, "--json", help="Print raw JSON output."),
+) -> None:
+    """Find the year-one free cash flow growth implied by a share price."""
+    import json
+
+    from isoline.sdk import reverse as solve
+
+    try:
+        result = solve(ticker, price, discount, terminal, years)
+    except Exception as exc:
+        _fail(exc)
+    if json_output:
+        typer.echo(json.dumps(result.to_dict(), indent=2, allow_nan=False))
+        return
+    growth = result.implied_growth
+    answer = "n/a" if growth is None else f"{growth:.2%}"
+    console.print(f"[bold]{escape(result.ticker)} · Implied year-one FCF growth: {answer}[/]")
+    ccy = escape(result.currency or "currency unknown")
+    console.print(f"Price ({result.price_source}): {ccy} {_fmt_money(result.price)}   Shares: {_fmt_money(result.shares)}")
+    console.print(f"Base FCF: {ccy} {_fmt_money(result.base_fcf)} ({result.base_fcf_note})")
+    console.print(f"Discount: {result.discount_rate:.2%}   Terminal growth: {result.terminal_growth:.2%}   Years: {years}")
+    if result.projected_fcf and result.base_fcf:
+        table = Table("Year", "Required FCF growth", f"Projected FCF ({ccy})")
+        previous = result.base_fcf
+        for year, flow in enumerate(result.projected_fcf, 1):
+            table.add_row(str(year), f"{flow / previous - 1:.2%}", _fmt_money(flow))
+            previous = flow
+        console.print(table)
+    if result.sensitivity:
+        table = Table("Discount rate", "Implied year-one growth")
+        for row in result.sensitivity:
+            g = row["implied_growth"]
+            table.add_row(f"{row['discount_rate']:.2%}", "n/a" if g is None else f"{g:.2%}")
+        console.print(table)
+    for note in result.notes:
+        console.print(f"[dim]{escape(note)}[/]")
+    console.print("[dim]Illustrative assumptions only. Actual cash flows may differ.[/]")
+
+
+@app.command()
+def cache(action: str) -> None:
+    """Inspect cached snapshots (info) or delete them (clear)."""
+    from isoline.core.storage import cache_info
+
+    if action not in ("info", "clear"):
+        raise typer.BadParameter("Choose info or clear.")
+    total, active = cache_info(action == "clear")
+    typer.echo(f"{active} fresh / {total} stored snapshots")
+
+
+@app.command()
+def watch(
+    action: str,
+    tickers: list[str] | None = typer.Argument(None),
+    where: str = typer.Option("", "--where"),
+    sort: str = typer.Option("", "--sort"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Add, remove, list or run a local watchlist."""
+    import json
+
+    from isoline.core.storage import watch as update
+    from isoline.core.universe import screen_list
+
+    if action not in ("add", "remove", "run", "list") or bool(tickers) != (action in ("add", "remove")):
+        raise typer.BadParameter("Use watch add/remove TICKER... or watch list/run.")
+    try:
+        if action == "run":
+            from isoline.core.universe import field, parse
+
+            parse(where)
+            if sort:
+                field(sort.removeprefix("-"))
+        items = update(tickers if action == "add" else None, tickers if action == "remove" else None)
+        if action == "run" and not items and json_output:
+            typer.echo(json.dumps({"matches": [], "skipped": {}}))
+        elif action == "run" and items:
+            outcome = screen_list(items, where, sort)
+            if not json_output:
+                _print_screen(outcome)
+                return
+            typer.echo(json.dumps({"matches": [r.to_dict() for r in outcome.matches], "skipped": outcome.skipped}))
+        else:
+            typer.echo(json.dumps(items) if json_output else "\n".join(items) or "Watchlist empty. Use isoline watch add AAPL.")
+    except (ValueError, OSError) as exc:
+        _fail(exc)
+
+
+@app.command()
+def peers(
+    ticker: str,
+    members: list[str] | None = typer.Argument(None),
+    export: str | None = typer.Option(None, "--export", help="Save .html, .json or .csv"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Compare a company with a list of sector or industry peers."""
+    import json
+    from pathlib import Path
+
+    from isoline.core.storage import config
+    from isoline.core.universe import peers as compare_peers
+    from isoline.exporters.report import peer_report
+
+    try:
+        result = compare_peers(ticker, members or config().get("peers", {}).get(ticker.upper(), []))
+        data = json.dumps(result.to_dict(), indent=2)
+        headers = ["Measure", "Target", "N", "Q1", "Median", "Q3", "Percentile"]
+        rows = [[k, *[d[c] for c in ("value", "n", "q1", "median", "q3", "percentile")]] for k, d in result.distributions.items()]
+        if export:
+            path = Path(export)
+            if path.suffix == ".html":
+                path.write_text(peer_report(result), encoding="utf-8")
+            elif path.suffix == ".json":
+                path.write_text(data, encoding="utf-8")
+            elif path.suffix == ".csv":
+                with path.open("w", newline="", encoding="utf-8") as handle:
+                    writer = safe_csv_writer(handle)
+                    writer.writerow(headers)
+                    writer.writerows(rows)
+            else:
+                raise typer.BadParameter("Use .html, .json or .csv")
+        if json_output:
+            typer.echo(data)
+            return
+        table = Table(*headers, title=f"{escape(result.ticker)} vs selected peers")
+        for row in rows:
+            table.add_row(*[_format_metric(v) for v in row])
+        console.print(table)
+        for name, reason in result.skipped.items():
+            typer.echo(f"Skipped {name}: {reason}")
+        typer.echo("Higher means larger, not necessarily better. Requires two peers per measure. Not investment advice.")
+    except (OSError, ValueError) as exc:
         _fail(exc)

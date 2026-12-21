@@ -101,3 +101,35 @@ def test_real_engine_renders_value_mode(monkeypatch) -> None:
     with patch("isoline.core.loaders.load_financials", side_effect=lambda t: synthetic()):
         text = tui.run_mode("valuation", "ACME 0.10 0.05")
     assert "DCF assumptions" in text.plain and "Scenarios" in text.plain
+
+
+def test_screening_uses_cli_defaults(monkeypatch):
+    from isoline.core import screening
+
+    def fake(sector, min_piotroski, max_de):
+        assert (sector, min_piotroski, max_de) == ("IT", 6, 1.0)
+        return screening.ScreenOutcome()
+
+    monkeypatch.setattr(screening, "screen_sector", fake)
+    assert "Piotroski" in tui.run_mode("screening", "IT").plain
+
+
+def test_small_screen_research(monkeypatch):
+    from tests.test_cli_commands import _fin
+
+    monkeypatch.setattr("isoline.core.scanner.load_financials", _fin)
+    assert tui.run_mode("watch", "add X Y").plain == "X\nY"
+    assert "X" in tui.run_mode("watch", "run piotroski>=0").plain
+    assert "Median" in tui.run_mode("peers", "X Y Z").plain
+    assert "INFY.NS" in tui.run_mode("screening", "IT piotroski>=0").plain
+
+    async def go():
+        app = tui.IsolineApp()
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.press("f6")
+            assert app.mode == "peers"
+            await pilot.press("f7")
+            await _submit(pilot, app, "list")
+            assert "X" in _out(app)
+
+    asyncio.run(go())

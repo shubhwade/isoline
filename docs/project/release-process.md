@@ -1,43 +1,66 @@
 # Release process
 
-Status: **implemented** unless marked *planned*.
+The next candidate is 0.10.0. The provider protocol and additional JSON objects are
+still evolving. No API or CLI removals are planned. A 1.0 commitment would be premature.
 
-## How a release happens today
+## Configure once
 
-1. Land changes on `main` through normal commits (CI must be green: ruff, mypy, pytest on 3 OSes x Python 3.10-3.13, plus the clean-venv install smoke test).
-2. Bump `__version__` in `isoline/__init__.py` (single source of truth) and add a `CHANGELOG.md` entry.
-3. Create a GitHub **release/tag** `vX.Y.Z` pointing at that commit.
-4. `publish.yml` runs:
-   - **build** job: tag must equal the package version; the version must **not already exist on PyPI**; ruff, tests, `python -m build`, `twine check`.
-   - **publish** job (environment `pypi`): uploads with Trusted Publishing (OIDC) when `PYPI_API_TOKEN` is unset, otherwise with that secret; then creates the GitHub release assets.
-   - **smoke-test** job: installs `isoline==X.Y.Z` from PyPI in a clean venv and runs `isoline --version` / `--help`.
+1. Grant the GitHub connector access to `shubhwade/isoline` including Contents,
+   Pull requests and Workflows write permission. Use protected main and tag rules.
+2. In GitHub Settings → Environments, create `testpypi` and `pypi`. Restrict both to
+   version tags and require reviewers. In Actions variables set `RELEASES_DISABLED=true`
+   until release review finishes.
+3. On **each** of TestPyPI and PyPI, register trusted publishers for both `isoline` and
+   `telmus`. Owner `shubhwade`, repository `isoline`, workflow `publish.yml`,
+   environment `testpypi` or `pypi` respectively. For an unregistered TestPyPI name,
+   create a pending publisher. The workflow uses OIDC only.
+4. Configure GitHub Pages to serve the root of `gh-pages`. Connect the GitHub
+   repository in Vercel with root directory `website`, Other framework, no build step,
+   production branch `main`. Verify preview headers and links before merging.
 
-## Versioning
+## Before tagging
 
-SemVer. Published versions are immutable: a bad release is fixed by publishing a new patch version (and optionally *yanking* the bad one on PyPI), never by overwriting or by moving/deleting tags.
+Resolve the [release blockers](roadmap.md), verify CI for Python 3.10–3.14 on Linux,
+Windows and macOS, and check the install smoke tests, CodeQL, Bandit, pip-audit and
+strict MkDocs build. Re-run the generator for any interface or inline website changes.
 
-| Change | Bump | Extra gate |
-|---|---|---|
-| Bug fix, docs | patch | none |
-| New metric/feature, backwards compatible | minor | none |
-| **Any change to a financial formula's output** | at least minor | must update `docs/methodology.md` and the hand-computed tests in the same PR; maintainer approval |
-| Breaking CLI/API change | major | maintainer approval |
+```bash
+python -m pip install -e ".[dev]"
+python .github/scripts/reference.py
+python .github/scripts/website_csp.py
+ruff check isoline tests
+mypy --strict isoline
+pytest --cov=isoline.core --cov-fail-under=90
+python .github/scripts/smoke.py --budget
+mkdocs build --strict
+python -m build
+python -m build legacy/telmus-shim --outdir "$PWD/dist"
+python -m twine check --strict dist/*
+```
 
-## One-time setup (needs the repository owner)
+Update the preview labels and changelog date once the candidate is approved. Confirm
+both version numbers are unused on **both** indexes. Set `RELEASES_DISABLED=false`
+only after all gates pass. Use a signing key verified on your GitHub account.
 
-- On PyPI: *Manage project -> Publishing -> Add a trusted publisher*: owner `shubhwade`, repo `isoline`, workflow `publish.yml`, environment `pypi`.
-- On GitHub: *Settings -> Environments -> pypi -> Required reviewers* = yourself. This is the approval gate: nothing reaches PyPI until you click approve.
-- Never put tokens in the repo or in chat. If one is exposed, revoke it on PyPI immediately.
+```bash
+git switch main
+git pull --ff-only
+git tag -s v0.10.0 -m "Isoline 0.10.0"
+git tag -v v0.10.0
+git push origin refs/tags/v0.10.0
+gh run list --workflow publish.yml --limit 3
+```
 
-## Emergency release-disable switch
+Approve TestPyPI first. The workflow checks GitHub's tag verification, builds both
+packages, uploads them to TestPyPI, compares the re-downloaded wheels byte for byte,
+installs them in a clean environment and exercises the synthetic CLI. Only then approve
+production. After three-platform installation checks, GitHub receives the release
+notes, contributors, wheels and source archives. Do not move a published tag. For
+a bad release, disable publishing, yank affected files as appropriate and issue a patch.
 
-Set the repository **variable** `RELEASES_DISABLED` to `true` (*Settings -> Secrets and variables -> Actions -> Variables*). The build job is skipped, so nothing is published. Set it back to `false` (or delete it) to resume. To stop an in-flight run, cancel it in the Actions tab or reject the pending `pypi` environment approval.
+## Production checks
 
-## Rolling back
-
-PyPI never lets a filename be re-used. Use *Yank release* on PyPI for the bad version (installs of unpinned `isoline` skip it), then ship the fixed patch release.
-
-## Planned (not implemented)
-
-- Automatic version bump and changelog from Conventional Commits (release-please style) with a release PR. Not enabled because it would open release PRs and tags without the owner having reviewed the policy; adopt once the commit convention is in use.
-- Automated detection of "formula changed" via a golden-values test diff.
+Verify the installed versions and public docs, website, reports, links, security headers,
+and combined pepy download badge. Check the Pages and Vercel deployment commit IDs.
+Run Lighthouse on the production URL with performance, accessibility, SEO and best
+practices enabled. Confirm keyboard and screen-reader operation separately.

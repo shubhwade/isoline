@@ -202,6 +202,9 @@ class StatementsEngine:
                     "verify against the filing."
                 )
 
+        for line in inc:
+            if line.key in financials.get("derived", []):
+                line.computed = True
         info = financials.get("info") or {}
         currency = str(info.get("financialCurrency") or info.get("currency") or "")
         return StatementsResult(

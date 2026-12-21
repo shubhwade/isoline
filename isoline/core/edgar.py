@@ -8,7 +8,7 @@ can see where the figures came from.
 
 Limits (stated, not hidden):
   * US filers only (no foreign exchanges, no ``.NS``/``.L`` tickers).
-  * Annual (10-K) data, roughly the last five fiscal years; no live price or market cap,
+  * Annual (10-K) data, all available fiscal years; no live price or market cap,
     so valuation multiples are ``n/a`` from this source.
   * Companies choose among equivalent XBRL tags, so a line item can be missing; it is
     left missing rather than approximated.
@@ -134,7 +134,7 @@ def lookup_cik(symbol: str, fetch: Callable[[str], Any] = _get_json) -> tuple[in
     raise NoDataError(f"'{symbol}' is not an SEC-registered ticker")
 
 
-def _annual_points(units: list[dict[str, Any]], flow: bool) -> dict[str, float]:
+def _annual_points(units: list[dict[str, Any]], flow: bool, changed: set[str] | None = None) -> dict[str, float]:
     """One value per fiscal year end from 10-K facts; the latest filing wins (restatements)."""
     best: dict[str, tuple[str, float]] = {}
     for p in units:
@@ -151,23 +151,29 @@ def _annual_points(units: list[dict[str, Any]], flow: bool) -> dict[str, float]:
             if not 350 <= days <= 380:
                 continue
         filed = str(p.get("filed", ""))
+        if changed is not None and end in best and filed != best[end][0] and float(p["val"]) != best[end][1]:
+            changed.add(end)
         if end not in best or filed >= best[end][0]:
             best[end] = (filed, float(p["val"]))
     return {end: v for end, (_, v) in best.items()}
 
 
 def _frame(facts: dict[str, Any], mapping: dict[str, list[str]], rows: list[str], flow: bool,
-           years: int = 5) -> pd.DataFrame:
+           years: int | None = None, revisions: list[str] | None = None) -> pd.DataFrame:
     gaap = facts.get("us-gaap", {})
     data: dict[str, dict[str, float]] = {}
     for label in rows:
         for concept in mapping[label]:
             units = gaap.get(concept, {}).get("units", {}).get("USD")
             if units:
-                pts = _annual_points(units, flow)
+                changed: set[str] = set()
+                pts = _annual_points(units, flow, changed)
+                if revisions is not None:
+                    for end in sorted(changed):
+                        revisions.append(f"SEC filings differ for {concept} ending {end}. Check for a restatement or reclassification.")
                 if pts:
-                    data[label] = pts
-                    break
+                    # Keep preferred concepts on overlaps, fill older periods from aliases.
+                    data[label] = {**pts, **data.get(label, {})}
     if not data:
         return pd.DataFrame()
     ends = sorted({e for pts in data.values() for e in pts}, reverse=True)[:years]
@@ -180,14 +186,17 @@ def _frame(facts: dict[str, Any], mapping: dict[str, list[str]], rows: list[str]
 def build_bundle(symbol: str, name: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Convert a company-facts payload into the frames the engines already consume."""
     facts = payload.get("facts", {})
-    income = _frame(facts, _FLOW, _INCOME, flow=True)
-    cash = _frame(facts, _FLOW, _CASH, flow=True)
-    balance = _frame(facts, _INSTANT, list(_INSTANT), flow=False)
+    revisions: list[str] = []
+    income = _frame(facts, _FLOW, _INCOME, flow=True, revisions=revisions)
+    cash = _frame(facts, _FLOW, _CASH, flow=True, revisions=revisions)
+    balance = _frame(facts, _INSTANT, list(_INSTANT), flow=False, revisions=revisions)
     if income.empty and balance.empty and cash.empty:
         raise NoDataError(f"SEC EDGAR has no annual XBRL statements for '{symbol}'")
+    derived: list[str] = []
     if not income.empty and "Gross Profit" not in income.index and {
         "Total Revenue", "Cost Of Revenue"
     } <= set(income.index):
+        derived.append("gross_profit")
         income.loc["Gross Profit"] = income.loc["Total Revenue"] - income.loc["Cost Of Revenue"]
     shares = None
     dei = facts.get("dei", {}).get("EntityCommonStockSharesOutstanding", {}).get("units", {})
@@ -207,6 +216,8 @@ def build_bundle(symbol: str, name: str, payload: dict[str, Any]) -> dict[str, A
         "balance_sheet": balance,
         "cashflow": cash,
         "fast_info": {},
+        "notes": revisions,
+        "derived": derived,
         "source": "SEC EDGAR (annual 10-K XBRL facts)",
     }
 
@@ -217,3 +228,23 @@ def load_edgar(symbol: str, fetch: Callable[[str], Any] = _get_json) -> dict[str
     cik, name = lookup_cik(symbol, fetch)
     payload = fetch(FACTS_URL.format(cik=cik))
     return build_bundle(symbol, name, payload)
+
+
+def frame(concept: str, year: int, quarter: int | None = None, *, instant: bool = False,
+          fetch: Callable[[str], Any] = _get_json) -> dict[str, Any]:
+    """Read an unmodified SEC US-GAAP USD calendar frame, separate from fiscal statements."""
+    import re
+
+    if not isinstance(concept, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,159}", concept):
+        raise ValueError("Supply one US-GAAP concept such as Assets.")
+    if type(year) is not int or not 1990 <= year <= date.today().year:
+        raise ValueError("Use a calendar year from 1990 through the current year.")
+    if quarter is not None and (type(quarter) is not int or not 1 <= quarter <= 4):
+        raise ValueError("Use a calendar quarter from 1 to 4.")
+    if type(instant) is not bool or (instant and quarter is None):
+        raise ValueError("Instant frames require a quarter.")
+    period = f"CY{year}" + (f"Q{quarter}" if quarter else "") + ("I" if instant else "")
+    data = fetch(f"https://data.sec.gov/api/xbrl/frames/us-gaap/{concept}/USD/{period}.json")
+    if not isinstance(data, dict) or data.get("ccp") != period or not isinstance(data.get("data"), list):
+        raise NoDataError("SEC frame unavailable. Check concept and calendar period.")
+    return data

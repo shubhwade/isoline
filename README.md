@@ -31,6 +31,8 @@ isoline scan AAPL
 
 ## What you get
 
+The new research commands below are in the **0.10.0 preview**. Install from this checkout with `python -m pip install .` until the release is published.
+
 | | |
 |---|---|
 | **Scores** | Piotroski F (9 signals), Altman Z-double-prime, Beneish M (8 variables) |
@@ -40,6 +42,12 @@ isoline scan AAPL
 | **Compare and screen** | Side-by-side comparison; sector screens with reasons for every skipped ticker |
 | **Terminal UI** | `pip install "isoline[tui]"` then `isoline tui`: modes, command palette (Ctrl+K), session history |
 | **Valuation** | `isoline value AAPL`: DCF with scenarios, sensitivity and every assumption shown |
+| **Peer context** | `isoline peers AAPL MSFT DELL HPQ --export peers.html` shows medians, quartiles and percentiles |
+| **Research** | Annual score history, Springate, Zmijewski, Graham, Greenblatt components, cash accruals and software Rule of 40 |
+| **Watchlists** | `isoline watch add AAPL MSFT` then `isoline watch run --where "roe>0.12"` |
+| **Period & currency** | `isoline statements AAPL --period ttm --currency EUR` with dated exchange rates |
+| **Custom screens** | `isoline screen --universe IT --where "piotroski>=7 and altman_z>3" --json` |
+| **Reverse DCF** | `isoline reverse AAPL` shows the cash flow growth implied by the quote. Try a different price with `--price` (unreleased) |
 | **Integrations** | Python SDK, Power BI export, optional MCP server for AI coding tools |
 | **Honest data** | Missing inputs show `n/a` with a note, never a zero. Yahoo Finance first, SEC EDGAR fallback for US tickers |
 | **Secure by default** | Self-contained reports with a strict CSP, spreadsheet formula-injection protection, validated inputs everywhere (CLI, SDK, MCP), no network calls from exporters; see [SECURITY.md](SECURITY.md) |
@@ -143,8 +151,7 @@ The HTML report is fully self-contained (no scripts, fonts or CDN), so it opens 
 
 Data comes from Yahoo Finance through [yfinance](https://github.com/ranaroussi/yfinance), an
 unofficial interface: coverage differs by company, figures can be restated or missing, and use is
-subject to Yahoo's terms. Statements are annual, in the company's reporting currency. Sector peer
-comparison is not implemented. Scores are screening statistics, **not investment advice**.
+subject to Yahoo's terms. Annual statements use the reporting currency by default. Choose your own peer set for percentile comparisons. Scores are screening statistics, **not investment advice**.
 
 ## Development
 

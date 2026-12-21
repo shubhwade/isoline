@@ -25,6 +25,38 @@ Scenarios: **Bear** halves growth and adds 1 point to the discount rate; **Bull*
 by 1.25 and subtracts 1 point; **Base** uses your inputs. The grid varies the discount rate by +/-2
 points and terminal growth by +/-1 point.
 
+## Reverse DCF
+
+What would a company have to earn in free cash flow to justify a given price? Run
+`isoline reverse AAPL` for a market quote or `isoline reverse AAPL --price 200` to test a
+hypothetical price. This feature is available from source ahead of the next release.
+
+For the website’s **synthetic Acme Industrial** example, average free cash flow is
+$111.67 million and there are 100 million shares. Hold the discount rate at 10% and
+let growth move linearly to 2.5% by year five.
+
+| Price per share | Implied year-one growth | Year-one free cash flow |
+|---|---:|---:|
+| $15 | 1.74% | $113.61 million |
+| $20 | 14.86% | $128.26 million |
+| $25 | 25.82% | $140.49 million |
+
+At $20, lowering the discount rate to 9% reduces the required growth to 8.15%.
+The result is conditional on the assumptions. It does not predict future growth.
+
+Isoline multiplies price by shares and uses bisection to find the first-year growth
+that reproduces that equity value in the forward model. It needs positive average
+free cash flow and shares, but no revenue history. For a one-year forecast the solved
+rate applies to year one and terminal growth starts in year two.
+
+- Use a positive `--price` in the financial statements’ currency when a quote is missing
+  or the currencies cannot be confirmed to match. Isoline does no exchange conversion.
+- Use decimal rates. Discount accepts 0 to 1 and must exceed terminal growth, which
+  accepts -0.05 to 0.20. The forecast runs for 1 to 15 years. Defaults match `value`.
+- The sensitivity table holds price fixed and varies discount by up to two percentage
+  points. Invalid rates and solutions outside the search range of -100% to +100%
+  show as `n/a` (`null` in JSON). Check `notes` if the main result is missing.
+
 ## Assumptions you must own
 
 - **Discount rate.** The default of 10% is a placeholder, not an estimate of any company's cost
