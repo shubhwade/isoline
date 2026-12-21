@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -18,7 +19,7 @@ MARKER = re.compile(r'<meta http-equiv="Content-Security-Policy" content="[^"]*"
 
 
 def policy(html: str) -> str:
-    scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+    scripts = re.findall(r'<script(?: type="application/ld\+json")?>(.*?)</script>', html, flags=re.S)
     hashes = " ".join(
         "'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() + "'"
         for s in scripts
@@ -27,8 +28,9 @@ def policy(html: str) -> str:
         [
             "default-src 'none'",
             f"script-src {hashes}",
-            "style-src 'unsafe-inline' https://fonts.googleapis.com",
-            "font-src https://fonts.gstatic.com",
+            "style-src 'unsafe-inline'",
+            "font-src 'self'",
+            "connect-src 'self'",
             "img-src 'self' data:",
             "base-uri 'none'",
             "form-action 'none'",
@@ -45,6 +47,15 @@ def main() -> None:
         raise SystemExit("viewport meta not found")
     html = html.replace(anchor, tag + anchor, 1)
     PAGE.write_text(html, encoding="utf-8")
+    headers = {
+        "Content-Security-Policy": policy(html) + "; frame-ancestors 'none'",
+        "Strict-Transport-Security": "max-age=31536000",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+    }
+    rules = [{"key": key, "value": value} for key, value in headers.items()]
+    config = {"headers": [{"source": "/(.*)", "headers": rules}]}
+    PAGE.with_name("vercel.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     print("CSP written with", html.count("<script>"), "script hashes")
 
 

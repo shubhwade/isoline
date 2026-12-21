@@ -17,6 +17,7 @@ example the @fontsource npm packages); otherwise system fonts are used.
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import io
 import re
@@ -214,9 +215,17 @@ def main() -> None:
         browser = pw.chromium.launch(executable_path=a.chrome) if a.chrome else pw.chromium.launch()
         pg = browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=1)
         for i, (doc, _) in enumerate(frames):
-            src = tmp / "frame.html"
-            src.write_text(doc, encoding="utf-8")
-            pg.goto(src.as_uri())
+            def inline_resource(match: re.Match[str]) -> str:
+                from urllib.parse import unquote, urlparse
+                from urllib.request import url2pathname
+
+                asset = Path(url2pathname(unquote(urlparse(match[0]).path))).resolve()
+                if asset != img and (not a.fonts or not asset.is_relative_to(a.fonts.resolve())):
+                    raise ValueError("Unexpected local asset")
+                mime = "image/png" if asset == img else "font/woff2"
+                return f"data:{mime};base64," + base64.b64encode(asset.read_bytes()).decode("ascii")
+
+            pg.set_content(re.sub(r"""file://[^"']+""", inline_resource, doc))
             pg.evaluate("document.fonts.ready")
             pg.screenshot(path=str(tmp / f"f{i:04d}.png"))
         browser.close()

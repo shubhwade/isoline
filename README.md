@@ -31,6 +31,8 @@ isoline scan AAPL
 
 ## What you get
 
+The new research commands below are in the **0.10.0 preview**. Install from this checkout with `python -m pip install .` until the release is published.
+
 | | |
 |---|---|
 | **Scores** | Piotroski F (9 signals), Altman Z-double-prime, Beneish M (8 variables) |

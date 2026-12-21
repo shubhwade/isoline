@@ -101,7 +101,7 @@ def render_png(html_file: Path, png: Path, width: int = 1100, height: int = 2300
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chrome) if chrome else pw.chromium.launch()
         page = browser.new_page(viewport={"width": width, "height": 900}, device_scale_factor=1)
-        page.goto(html_file.resolve().as_uri())
+        page.set_content(html_file.read_text(encoding="utf-8"))
         # Only the report sheet itself, edge to edge: no grey screen background or page shadow,
         # so the image does not look like a page inside a page wherever it is shown.
         box = page.evaluate(

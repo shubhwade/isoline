@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MBxMtXYHJaeZhXWHLwaOfIA+uKL6MyBTc6xDHZ/G+L4=' 'sha256-rwJe4D+OTpHGvAnUJRyJqGknNB67YfO2MKiUVBK53oA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MBxMtXYHJaeZhXWHLwaOfIA+uKL6MyBTc6xDHZ/G+L4=' 'sha256-AI10JUtaJHbykpCnJ7JIbecD9K3IxgaRyVgBgxwK0pM=' 'sha256-mndtTMtKWYcTjwoiB8nEsUfZ1Uzk1AYORAH+GEGObEk='; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Isoline: financial statements, measured precisely</title>
 <meta name="description" content="Open-source Python CLI for financial statement analysis. Piotroski F, Altman Z″ and Beneish M scores, quality metrics, DCF valuation and print-ready reports for any listed company.">
@@ -19,9 +19,6 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
   (function () {
     var d = document.documentElement;
@@ -30,7 +27,15 @@
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('static');
   })();
 </script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Isoline","url":"https://isolinee.vercel.app/","applicationCategory":"FinanceApplication","operatingSystem":"Windows, Linux, macOS","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/license/mit"}</script>
 <style>
+@font-face{font-family:'IBM Plex Mono';font-weight:400;font-display:swap;src:url('/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;font-display:swap;src:url('/fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter Tight';font-weight:400;font-display:swap;src:url('/fonts/inter-tight-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter Tight';font-weight:500;font-display:swap;src:url('/fonts/inter-tight-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter Tight';font-weight:600;font-display:swap;src:url('/fonts/inter-tight-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter Tight';font-weight:700;font-display:swap;src:url('/fonts/inter-tight-latin-700-normal.woff2') format('woff2')}
+
 :root, [data-theme="dark"] {
   --bg: #0A0A0A;
   --bg-2: #111111;
@@ -39,7 +44,7 @@
   --line-2: #333333;
   --ink: #F4F4F2;
   --ink-2: #A3A3A0;
-  --ink-3: #6E6E6B;
+  --ink-3: #999995;
   --signal: #FF4A1C;
   --signal-ink: #FF5A2E;
   --cell: 244, 244, 242;
@@ -54,9 +59,9 @@
   --line-2: #D4D4D0;
   --ink: #0A0A0A;
   --ink-2: #525250;
-  --ink-3: #7A7A76;
+  --ink-3: #62625E;
   --signal: #FF4A1C;
-  --signal-ink: #D13A10;
+  --signal-ink: #AF310E;
   --cell: 10, 10, 10;
   --shadow: 0 40px 100px -40px rgba(0, 0, 0, .35);
   color-scheme: light;
@@ -242,7 +247,8 @@ html:not(.js) .step-txt > div { grid-area: auto; }
 .grid-sens .rh { place-items: center start; }
 .cell { min-height: 62px; border-radius: 10px; display: grid; place-items: center; color: var(--ink); background: rgba(var(--cell), var(--a)); transition: transform .6s cubic-bezier(.16, 1, .3, 1), opacity .4s; font-variant-numeric: tabular-nums; }
 .cell.dark { color: var(--bg); }
-.cell.base { background: var(--signal); color: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 30%, transparent); }
+[data-theme="light"] .cell.dark { background: rgba(var(--cell), max(.60, var(--a))); }
+.cell.base { background: var(--signal); color: #101010; box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 30%, transparent); }
 .js:not(.static) .cell { transform: rotateX(90deg); opacity: 0; }
 .js:not(.static) .cell.in { transform: none; opacity: 1; }
 .scen { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
@@ -326,7 +332,7 @@ html:not(.js) .step-txt > div { grid-area: auto; }
 
 footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14px; color: var(--ink-3); }
 .foot { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 32px; }
-.foot h4 { margin: 0 0 14px; font: 500 11.5px/1 "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.foot h3 { margin: 0 0 14px; font: 500 11.5px/1 "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
 .foot ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .foot a { text-decoration: none; }
 .foot a:hover { color: var(--ink); }
@@ -362,6 +368,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
   .wrap { padding: 0 16px; }
   .nav-links a:not(.btn) { display: none; }
   .nav-links { gap: 8px; }
+  .js:not(.static) .hero h1 .w, .js:not(.static) .hero .fade { transform:none; opacity:1; transition:none; }
   .hero h1 { margin: 16px 0 22px; }
   .ledger { font-size: 12px; }
   .ledger td { padding: 8px 0; }
@@ -377,6 +384,12 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
 @media (prefers-reduced-motion: reduce) {
   .tape-track, .caret { animation: none; }
 }
+.research {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px;margin:42px 0}
+.research .ledger tbody tr {opacity:1 !important;transform:none !important}
+.research article {border-top:1px solid var(--line-2);padding-top:24px}
+.research p, .research details {color:var(--ink-2)}
+.research a, .research summary {cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.research summary {padding:8px 0}
 </style>
 </head>
 <body>
@@ -410,7 +423,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
   <section class="hero" aria-label="Introduction">
     <canvas id="ridges" aria-hidden="true"></canvas>
     <div class="wrap hero-copy">
-      <span class="label fade"><b>●</b>&nbsp; v0.9.0 · open source · MIT</span>
+      <span class="label fade"><b>●</b>&nbsp; v0.10.0 preview · open source · MIT</span>
       <h1 aria-label="Financial statements, measured precisely.">
         <span class="ln" aria-hidden="true"><span class="w">Financial</span></span>
         <span class="ln" aria-hidden="true"><span class="w">statements,</span></span>
@@ -419,7 +432,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
       <div class="hero-row fade">
         <p>Piotroski, Altman and Beneish scores, quality metrics, a DCF and a print-ready report for any listed company. One command. No API key. Every formula shown.</p>
         <div class="cta">
-          <button class="install" data-copy="pip install isoline" aria-label="Copy install command"><span><span class="d">$ </span>pip install isoline</span><span class="c"><svg><use href="#i-copy"/></svg></span></button>
+          <button class="install" data-copy="pip install isoline" aria-label="Copy $ pip install isoline"><span><span class="d">$ </span>pip install isoline</span><span class="c"><svg><use href="#i-copy"/></svg></span></button>
           <a class="btn btn-lg" href="https://shubhwade.github.io/isoline/quickstart/">Quick start <svg><use href="#i-arrow"/></svg></a>
         </div>
       </div>
@@ -448,7 +461,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
           <div class="panel on">
             <div class="panel-head"><span class="label">Acme Industrial · USD millions</span><span class="label"><b>synthetic sample</b></span></div>
             <table class="ledger">
-              <thead><tr><th></th><th>FY2024</th><th>FY2023</th><th>FY2022</th><th>FY2021</th></tr></thead>
+              <thead><tr><th>Measure</th><th>FY2024</th><th>FY2023</th><th>FY2022</th><th>FY2021</th></tr></thead>
               <tbody>
                 <tr><td>Revenue</td><td class="hl">1,480</td><td>1,320</td><td>1,190</td><td>1,040</td></tr>
                 <tr><td>Gross profit</td><td class="hl">600</td><td>520</td><td>455</td><td>390</td></tr>
@@ -484,7 +497,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
             <div class="gauge-wrap">
               <svg class="gauge" viewBox="0 0 520 310" aria-label="Altman Z″ gauge reading 3.94, in the safe zone">
                 <path class="zone" id="z-dis" d="M60.0 270.0A200 200 0 0 1 105.9 142.5" stroke="#333333"></path>
-                <path class="zone" id="z-grey" d="M105.9 142.5A200 200 0 0 1 272.6 70.4" stroke="#6E6E6B"></path>
+                <path class="zone" id="z-grey" d="M105.9 142.5A200 200 0 0 1 272.6 70.4" stroke="#999995"></path>
                 <path class="zone" id="z-safe" d="M272.6 70.4A200 200 0 0 1 460.0 270.0" stroke="#F4F4F2"></path>
                 <g id="ticks"><text x="26.0" y="274.0" text-anchor="middle">0</text><text x="79.7" y="124.8" text-anchor="middle">1.1</text><text x="274.7" y="40.5" text-anchor="middle">2.6</text><text x="494.0" y="274.0" text-anchor="middle">5</text><text x="60" y="300" text-anchor="middle">DISTRESS</text><text x="198.0" y="130.8" text-anchor="middle">GREY</text><text x="460" y="300" text-anchor="middle">SAFE</text></g>
                 <g id="needle" transform="rotate(51.70 260 270)"><line x1="260" y1="270" x2="260" y2="86" style="stroke:var(--signal)" stroke-width="4" stroke-linecap="round"/><circle cx="260" cy="270" r="12" style="fill:var(--signal)"/></g>
@@ -564,6 +577,24 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
   </section>
 
   <!-- COMMANDS -->
+  <section class="block" aria-labelledby="research-heading">
+    <div class="wrap">
+      <span class="label">Release preview · 0.10.0</span>
+      <h2 id="research-heading" style="margin-top:22px">What changed?</h2>
+      <div class="research">
+        <article><h3>Follow a score.</h3><p>See annual scores alongside interest coverage. A gap means the filings could not support a calculation.</p><a href="https://shubhwade.github.io/isoline/methodology/">Explore the score formulas</a></article>
+        <article><h3>Pick the peers.</h3><p>Compare a business with competitors you choose. Each metric gets its own sample size, median and percentile.</p><a href="https://shubhwade.github.io/isoline/cli/#peers">Read the peer guide</a></article>
+        <article><h3>Check the cash.</h3><p>Look for sales outpaced by receivables, inventory building up or profits that fail to cover investment.</p><a href="https://shubhwade.github.io/isoline/changelog/">Read the changelog</a></article>
+      </div>
+      <div class="research">
+        <article><h3>Inside a scan</h3><p>Acme Industrial · synthetic company</p><a href="/sample-report.png">Report preview</a> · <a href="https://shubhwade.github.io/isoline/assets/sample-report.html">Full report</a></article>
+        <article><h3>Choose a workflow</h3>
+        <table class="ledger comparison" aria-label="Tool comparison"><thead><tr><th>Tool</th><th>Primary use</th></tr></thead><tbody>
+        <tr><td>Isoline</td><td>Local score reports</td></tr><tr><td>OpenBB</td><td>Multi-provider research</td></tr><tr><td>finvizfinance</td><td>Finviz screens</td></tr><tr><td>yfinance</td><td>Yahoo market data</td></tr></tbody></table></article>
+      </div>
+      <p class="muted">Illustrative financial analysis. Not investment advice.</p>
+    </div>
+  </section>
   <section class="block" id="commands">
     <div class="wrap">
       <div class="head rv">
@@ -614,7 +645,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
       <h2>One command away.</h2>
       <p>Free and open source. No account, no API key. If it saves you time, a star helps others find it.</p>
       <div class="cta">
-        <button class="install magnet" data-copy="pip install isoline" aria-label="Copy install command"><span><span class="d">$ </span>pip install isoline</span><span class="c"><svg><use href="#i-copy"/></svg></span></button>
+        <button class="install magnet" data-copy="pip install isoline" aria-label="Copy $ pip install isoline"><span><span class="d">$ </span>pip install isoline</span><span class="c"><svg><use href="#i-copy"/></svg></span></button>
         <a class="btn btn-lg btn-ink magnet" href="https://github.com/shubhwade/isoline"><svg><use href="#i-gh"/></svg>Star on GitHub</a>
       </div>
     </div>
@@ -625,9 +656,9 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
   <div class="wrap">
     <div class="foot">
       <div><a class="brand" href="#top"><svg aria-hidden="true"><use href="#mark"/></svg><span><i>i</i>soline</span></a><p style="margin:14px 0 0;max-width:26ch">Financial statements, measured precisely. Built by Shubh Wade.</p></div>
-      <div><h4>Product</h4><ul><li><a href="https://shubhwade.github.io/isoline/quickstart/">Quick start</a></li><li><a href="https://shubhwade.github.io/isoline/cli/">CLI reference</a></li><li><a href="https://shubhwade.github.io/isoline/sdk/">Python SDK</a></li><li><a href="https://shubhwade.github.io/isoline/mcp/">MCP server</a></li></ul></div>
-      <div><h4>Method</h4><ul><li><a href="https://shubhwade.github.io/isoline/methodology/">Formulas and sources</a></li><li><a href="https://shubhwade.github.io/isoline/valuation/">Valuation</a></li><li><a href="https://shubhwade.github.io/isoline/changelog/">Changelog</a></li></ul></div>
-      <div><h4>Project</h4><ul><li><a href="https://github.com/shubhwade/isoline">GitHub</a></li><li><a href="https://pypi.org/project/isoline/">PyPI</a></li><li><a href="https://github.com/shubhwade/isoline/blob/main/SECURITY.md">Security</a></li></ul></div>
+      <div><h3>Product</h3><ul><li><a href="https://shubhwade.github.io/isoline/quickstart/">Quick start</a></li><li><a href="https://shubhwade.github.io/isoline/cli/">CLI reference</a></li><li><a href="https://shubhwade.github.io/isoline/sdk/">Python SDK</a></li><li><a href="https://shubhwade.github.io/isoline/mcp/">MCP server</a></li></ul></div>
+      <div><h3>Method</h3><ul><li><a href="https://shubhwade.github.io/isoline/methodology/">Formulas and sources</a></li><li><a href="https://shubhwade.github.io/isoline/valuation/">Valuation</a></li><li><a href="https://shubhwade.github.io/isoline/changelog/">Changelog</a></li></ul></div>
+      <div><h3>Project</h3><ul><li><a href="https://github.com/shubhwade/isoline">GitHub</a></li><li><a href="https://pypi.org/project/isoline/">PyPI</a></li><li><a href="https://github.com/shubhwade/isoline/blob/main/SECURITY.md">Security</a></li></ul></div>
     </div>
     <div class="legal"><span>© 2026 Isoline · MIT License · Formerly Telmus</span><span>Not investment advice. Figures on this page come from a synthetic sample company.</span></div>
   </div>
@@ -667,7 +698,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
     const ctx = canvas.getContext('2d');
     let W = 0, H = 0, dpr = 1, visible = true;
     const m = { x: .7, y: .45, tx: .7, ty: .45 };
-    const size = () => { dpr = Math.min(window.devicePixelRatio || 1, 2); W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); };
+    const size = () => { dpr = Math.min(window.devicePixelRatio || 1, canvas.clientWidth < 720 ? 1.25 : 2); W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); };
     const height = (u, v, t) => {
       let h = 0;
       for (const [px, py, s, a] of opts.peaks) {
@@ -682,7 +713,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
       m.x += (m.tx - m.x) * .06; m.y += (m.ty - m.y) * .06;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       const ink = css('--ink'), bg = css('--bg'), sig = css('--signal');
-      const n = opts.rows, top = H * opts.top, bottom = H * opts.bottom, amp = H * opts.amp, step = Math.max(4, W / 220);
+      const n = W < 720 ? Math.ceil(opts.rows * .65) : opts.rows, top = H * opts.top, bottom = H * opts.bottom, amp = H * opts.amp, step = Math.max(4, W / 220);
       const hot = Math.round(clamp(m.y) * (n - 1));
       for (let r = 0; r < n; r++) {
         const v = r / (n - 1), base = top + (bottom - top) * v, k = .35 + v * .65;
@@ -695,14 +726,14 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
         ctx.lineWidth = isHot ? 1.75 : 1; ctx.stroke(); ctx.globalAlpha = 1;
       }
     }
-    size(); draw(0);
+    size();
     addEventListener('resize', () => { size(); draw(performance.now()); });
     if (opts.mouse) addEventListener('pointermove', e => {
       const r = canvas.getBoundingClientRect(); if (e.clientY > r.bottom || e.clientY < r.top) return;
       m.tx = clamp((e.clientX - r.left) / r.width); m.ty = clamp((e.clientY - r.top) / r.height, .2, .95);
     }, { passive: true });
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
-    if (!still) { let last = 0; const loop = t => { if (visible && t - last > 30) { draw(t); last = t; } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) draw(performance.now()); }).observe(canvas);
+    if (!still && matchMedia("(pointer:fine)").matches) { let last = 0; const loop = t => { if (visible && t - last > 50) { draw(t); last = t; } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
     return () => draw(performance.now());
   }
   const redrawHero = ridges($('#ridges'), { rows: 46, top: .12, bottom: 1.02, amp: .34, alpha: .55, mouse: .55,
@@ -855,12 +886,15 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; font-size: 14p
     { k: 'scan', cmd: 'isoline scan AAPL', h: 'Scan a company', p: 'Runs every engine, prints tables and a rule-based summary, writes the Excel and HTML reports and opens the report.', chips: ['--json', '--export FILE', '--no-report', '--no-open'],
       out: ['', '<span class="p"># example: real output for the synthetic sample company</span>', '<span class="p">──</span> <span class="c">Acme Industrial (synthetic sample)</span> <span class="p">── ACME ──</span>', ' Piotroski F-score        <span class="c">9</span>', ' Altman Z-score        <span class="c">3.94</span>', ' Revenue CAGR 3y      <span class="c">12.5%</span>', ' ROE (DuPont)         <span class="c">20.9%</span>', ' ROIC                   <span class="f">n/a</span>', '', ' Strong fundamentals (Piotroski F-score of 9).', ' Financially safe (Altman Z-score of 3.94).'] },
     { k: 'compare', cmd: 'isoline compare TCS.NS INFY.NS', h: 'Compare two companies', p: 'Every metric side by side, with a combined Excel and HTML report.', chips: ['--export FILE', '--no-report', '--no-open'] },
-    { k: 'statements', cmd: 'isoline statements AAPL', h: 'Read the statements', p: 'Income statement, balance sheet and cash flow for up to four fiscal years, as reported. Costs in parentheses; lines a company did not report show n/a.', chips: ['--json', '--export FILE.csv'] },
+    { k: 'statements', cmd: 'isoline statements AAPL', h: 'Read the statements', p: 'Income statement, balance sheet and cash flow for up to four fiscal years, as reported. Costs in parentheses; lines a company did not report show n/a.', chips: ['--period ttm', '--currency EUR', '--provider', '--refresh', '--json', '--export FILE.csv'] },
     { k: 'value', cmd: 'isoline value AAPL --discount 0.09', h: 'Estimate intrinsic value', p: 'A DCF with bear, base and bull cases, a sensitivity grid and margin of safety. Defaults are printed as assumptions. Illustrative, not a price target.', chips: ['--discount', '--growth', '--terminal', '--years', '--json'] },
-    { k: 'reverse', cmd: 'isoline reverse AAPL', h: 'What growth does the price imply?', p: 'Change the synthetic Acme price to test the growth required in year one. The command uses a matching quote unless you supply a price. Available from source before the next release.', chips: ['--price', '--discount', '--terminal', '--years', '--json'] },
-    { k: 'screen', cmd: 'isoline screen IT --min-piotroski 7', h: 'Screen a sector', p: 'Filter an example sector universe (IT, Banking) by Piotroski score and debt/equity. Skipped tickers come with a reason.', chips: ['--min-piotroski', '--max-de', '--export FILE'] },
+    { k: 'reverse', cmd: 'isoline reverse AAPL', h: 'What growth does the price imply?', p: 'Change the synthetic Acme price to test the growth required in year one. The command uses a matching quote unless you supply a price.', chips: ['--price', '--discount', '--terminal', '--years', '--json'] },
+    { k: 'peers', cmd: 'isoline peers AAPL HPQ DELL MSFT --export peers.html', h: 'Choose the peer group', p: 'See the median, middle half and percentile for each measure. Every row shows how many peers had comparable data.', chips: ['--json', '--export'] },
+    { k: 'watch', cmd: 'isoline watch add AAPL MSFT', h: 'Save a watchlist', p: 'Run isoline watch run to check these companies again. Your list stays on your computer.', chips: ['add', 'list', 'remove', 'run'] },
+    { k: 'cache', cmd: 'isoline cache info', h: 'Check local data', p: 'Inspect local snapshots. Use scan --refresh to request new statements or cache clear to remove cached responses.', chips: ['info', 'clear'] },
+    { k: 'screen', cmd: 'isoline screen IT --min-piotroski 7', h: 'Screen a sector', p: 'Filter an example sector universe (IT, Banking) by Piotroski score and debt/equity. Skipped tickers come with a reason.', chips: ['--universe', '--where', '--sort', '--limit', '--json', '--export FILE'] },
     { k: 'check', cmd: 'isoline check INFY.NS', h: 'Quick health check', p: 'Just Piotroski F and Altman Z: the fastest way to decide whether a company deserves a full scan.', chips: ['ticker'] },
-    { k: 'tui', cmd: 'isoline tui', h: 'Terminal interface', p: 'A full-screen app with four modes, a command palette on Ctrl+K and session history. Needs pip install "isoline[tui]".', chips: ['Ctrl+K', 'four modes', 'history'] },
+    { k: 'tui', cmd: 'isoline tui', h: 'Terminal interface', p: 'A full-screen app with six modes, a command palette on Ctrl+K and session history. Needs pip install "isoline[tui]".', chips: ['Ctrl+K', 'six modes', 'history'] },
     { k: 'powerbi', cmd: 'isoline powerbi --tickers INFY.NS TCS.NS --export portfolio.csv', h: 'Export to Power BI', p: 'Portfolio metrics, or red-flag details with --flags, as a tidy CSV ready to load.', chips: ['--tickers', '--export FILE', '--flags'] },
   ];
   const tabs = $('#tabs'), out = $('#term-out');
