@@ -7,6 +7,7 @@ import csv
 import hashlib
 import io
 import re
+import runpy
 from pathlib import Path
 from unittest.mock import patch
 
@@ -163,6 +164,15 @@ def test_edgar_refuses_non_sec_urls() -> None:
 
 
 # ----------------------------------------------------------------- website
+def test_website_csp_mixed_case_tags() -> None:
+    script = Path(__file__).parents[1] / ".github" / "scripts" / "website_csp.py"
+    policy = runpy.run_path(str(script))["policy"]
+    body = "console.log('Keep Case')"
+    digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
+    assert f"'sha256-{digest}'" in policy(f"<SCRIPT>{body}</sCrIpT>")
+    assert digest not in policy(f'<SCRIPT src="external.js">{body}</SCRIPT>')
+
+
 def test_website_csp_hashes_match_inline_scripts() -> None:
     """Editing an inline script without re-running .github/scripts/website_csp.py breaks the site."""
     page = (Path(__file__).parents[1] / "website" / "index.html").read_text(encoding="utf-8")
@@ -172,7 +182,7 @@ def test_website_csp_hashes_match_inline_scripts() -> None:
     assert "default-src 'none'" in policy and "'unsafe-eval'" not in policy
     script_src = re.search(r"script-src ([^;]+)", policy)
     assert script_src and "'unsafe-inline'" not in script_src.group(1)
-    for body in re.findall(r"<script>(.*?)</script>", page, flags=re.S):
+    for body in re.findall(r"<script>(.*?)</script>", page, flags=re.DOTALL | re.IGNORECASE):
         digest = base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode()
         assert f"'sha256-{digest}'" in policy
     assert "<script src=" not in page, "no external scripts on the website"
