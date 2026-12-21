@@ -8,7 +8,7 @@ can see where the figures came from.
 
 Limits (stated, not hidden):
   * US filers only (no foreign exchanges, no ``.NS``/``.L`` tickers).
-  * Annual (10-K) data, roughly the last five fiscal years; no live price or market cap,
+  * Annual (10-K) data, all available fiscal years; no live price or market cap,
     so valuation multiples are ``n/a`` from this source.
   * Companies choose among equivalent XBRL tags, so a line item can be missing; it is
     left missing rather than approximated.
@@ -157,7 +157,7 @@ def _annual_points(units: list[dict[str, Any]], flow: bool) -> dict[str, float]:
 
 
 def _frame(facts: dict[str, Any], mapping: dict[str, list[str]], rows: list[str], flow: bool,
-           years: int = 5) -> pd.DataFrame:
+           years: int | None = None) -> pd.DataFrame:
     gaap = facts.get("us-gaap", {})
     data: dict[str, dict[str, float]] = {}
     for label in rows:

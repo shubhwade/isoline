@@ -26,5 +26,9 @@ def _offline_by_default(request: pytest.FixtureRequest, monkeypatch: pytest.Monk
     import urllib.request
 
     monkeypatch.setattr(urllib.request, "urlopen", _no_sec)
+    import requests
+
+    monkeypatch.setattr(requests.sessions.Session, "request", _no_sec)
+    monkeypatch.setenv("ISOLINE_HOME", str(request.getfixturevalue("tmp_path") / "state"))
     yield
     loaders.load_financials.cache_clear()

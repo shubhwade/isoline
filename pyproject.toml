@@ -11,12 +11,14 @@ license = {text = "MIT"}
 requires-python = ">=3.10"
 authors = [{name = "Shubh Wade", email = "shubhwade@gmail.com"}]
 dependencies = [
-    "openpyxl>=3.0",
-    "typer>=0.9.0",
-    "rich>=13.0.0",
-    "pandas>=2.0.0",
-    "numpy>=1.24",
-    "yfinance>=0.2.40",
+    "tomli>=2,<3; python_version < '3.11'",
+    "requests>=2.32,<3",
+    "openpyxl>=3.0,<4",
+    "typer>=0.9.0,<1",
+    "rich>=13.0.0,<16",
+    "pandas>=2.0.0,<4",
+    "numpy>=1.24,<3",
+    "yfinance>=0.2.40,<2",
 ]
 keywords = ["finance", "financial-analysis", "ai", "python", "financial-modeling"]
 classifiers = [
@@ -40,12 +42,14 @@ Repository = "https://github.com/shubhwade/isoline"
 Changelog = "https://shubhwade.github.io/isoline/changelog/"
 
 [project.scripts]
-isoline = "isoline.cli.app:app"
+isoline = "isoline.cli.entry:main"
 
 [project.optional-dependencies]
 mcp = ["mcp>=1.20,<3"]
 tui = ["textual>=1.0,<9"]
 dev = [
+    "hypothesis>=6,<7",
+    "jsonschema>=4,<5",
     "mcp>=1.20,<3",
     "textual>=1.0,<9",
     "mypy",

@@ -58,6 +58,7 @@ nav:
   - Quick start: quickstart.md
   - Reference:
     - CLI: cli.md
+    - Providers and local data: providers.md
     - Python SDK: sdk.md
     - MCP server: mcp.md
     - Terminal interface: terminal.md
@@ -69,6 +70,7 @@ nav:
     - Health engine: engines/health.md
   - Project:
     - Architecture: project/architecture.md
+    - Release audit: project/audit-2026-12-21.md
     - Data sources: project/data-sources.md
     - Release process: project/release-process.md
     - Brand migration: project/brand-migration.md

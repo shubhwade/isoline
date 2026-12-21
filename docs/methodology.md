@@ -48,11 +48,11 @@ Beneish (1999), *The Detection of Earnings Manipulation*, Financial Analysts Jou
 |---|---|
 | DSRI | (Receivables/Sales)(t) ÷ (Receivables/Sales)(t-1) |
 | GMI | Gross margin(t-1) ÷ gross margin(t) |
-| AQI | [1 - (current assets + net PP&E)/total assets](t) ÷ same(t-1) |
+| AQI | (1 - (current assets + net PP&E)/total assets)(t) ÷ same(t-1) |
 | SGI | Sales(t) ÷ Sales(t-1) |
-| DEPI | [Dep/(Dep + net PP&E)](t-1) ÷ same(t) |
+| DEPI | (Dep/(Dep + net PP&E))(t-1) ÷ same(t) |
 | SGAI | (SG&A/Sales)(t) ÷ (SG&A/Sales)(t-1) |
-| LVGI | [(current liabilities + long-term debt)/total assets](t) ÷ same(t-1) |
+| LVGI | ((current liabilities + long-term debt)/total assets)(t) ÷ same(t-1) |
 | TATA | (Net income - operating cash flow) / total assets(t) |
 
 TATA uses the cash-flow form of total accruals. A score above **-2.22** raises a high-severity flag

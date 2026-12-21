@@ -1,0 +1,32 @@
+# Providers and local data
+
+`scan` and `statements` use snapshots in SQLite under `~/.config/isoline` (Windows
+`%APPDATA%/isoline`, override with `ISOLINE_HOME`). Use `--refresh` to replace a snapshot.
+Yahoo, automatic fallback bundles and FMP expire after 15 minutes. Explicit SEC
+and historic FX quotes expire after one day. Other commands use the original session loader.
+The cache is local and unencrypted. Clear it with `isoline cache clear`.
+
+Choose `--provider auto` (Yahoo with annual US SEC fallback), `yahoo`, `sec` or
+`fmp`. For SEC set `ISOLINE_CONTACT` to your contact email. Companyfacts annual
+10-K observations are fetched with at least 150 ms between request starts in one process.
+For Financial Modeling Prep supply `FMP_API_KEY` and a plan covering all three
+statement endpoints. Prefer environment variables over plaintext config. For a custom
+Python source, implement `isoline.core.providers.Provider` with a unique name and
+`fetch(ticker, quarterly)` returning info, source and three date-column dataframes.
+Pass the instance to `isoline.core.providers.fetch`.
+
+Optional config.toml in the same directory:
+
+```toml
+provider = "auto"
+currency = "EUR" # statement display only
+[peers]
+AAPL = ["MSFT", "GOOG", "DELL"]
+```
+
+Quarterly and trailing views use Yahoo or FMP. TTM sums four consecutive quarters
+only when all four values exist, takes the closing balance sheet and omits EPS.
+Use annual data for scores. Currency display multiplies each monetary line by the
+[Frankfurter](https://frankfurter.dev/) period-end reference rate, including flows.
+For TTM the single closing rate applies to the full period. The quote date and original
+currency appear in notes. This is a display conversion, unsuitable for statutory translation.

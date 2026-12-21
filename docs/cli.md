@@ -99,3 +99,16 @@ Starts the MCP server over stdio. See [MCP](mcp.md).
 ## info
 
 Prints version, Python version, data source and coverage.
+
+## cache
+
+```bash
+isoline scan AAPL --refresh --no-report
+isoline cache info
+isoline cache clear
+isoline statements MSFT --period quarterly
+isoline statements MSFT --period ttm --currency EUR
+isoline statements AAPL --provider sec
+```
+
+See [data providers](providers.md) for sources, expiration and currency treatment.

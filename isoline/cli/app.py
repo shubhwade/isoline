@@ -308,13 +308,15 @@ def _print_scan(result: ScanResult) -> None:
     for note in result.notes:
         console.print(f"[dim]Note: {escape(note)}[/dim]")
     console.print(
-        "[dim]Screening statistics from public data (Yahoo Finance); not investment advice.[/dim]"
+        "[dim]Screening statistics from financial statements; not investment advice.[/dim]"
     )
 
 
 @app.command()
 def scan(
     ticker: str,
+    provider: str | None = typer.Option(None, "--provider", help="auto, yahoo, sec or fmp"),
+    refresh: bool = typer.Option(False, "--refresh", help="Fetch fresh data and replace the cached snapshot."),
     json_output: bool = typer.Option(False, "--json", help="Print raw JSON output."),
     export: str | None = typer.Option(
         None, "--export", help="Save result to file (.xlsx, .csv, or .json)."
@@ -332,7 +334,9 @@ def scan(
     """
     ticker = _validate_ticker(ticker)
     try:
-        scanner = IsolineScanner()
+        from isoline.core.storage import config
+
+        scanner = IsolineScanner(provider or config().get("provider", "auto"), refresh)
         result = scanner.scan(ticker)
         if json_output:
             typer.echo(result.to_json())  # raw: Rich would wrap lines and eat [brackets]
@@ -632,6 +636,10 @@ def value(
 @app.command()
 def statements(
     ticker: str,
+    provider: str | None = typer.Option(None, "--provider"),
+    period: str = typer.Option("annual", "--period", help="annual, quarterly or ttm"),
+    currency: str | None = typer.Option(None, "--currency"),
+    refresh: bool = typer.Option(False, "--refresh"),
     json_output: bool = typer.Option(False, "--json", help="Print raw JSON output."),
     export: str | None = typer.Option(None, "--export", help="Save the statements to a .csv or .json file."),
 ) -> None:
@@ -643,11 +651,25 @@ def statements(
     import json as _json
 
     from isoline.core.engines.statements import StatementsEngine
-    from isoline.core.loaders import load_financials
+    from isoline.core.periods import convert, trailing
+    from isoline.core.providers import fetch
+    from isoline.core.storage import config
 
     ticker = _validate_ticker(ticker)
+    if period not in ("annual", "quarterly", "ttm"):
+        raise typer.BadParameter("Choose annual, quarterly or ttm.")
     try:
-        st = StatementsEngine().run(load_financials(ticker))
+        defaults = config()
+        currency = currency or defaults.get("currency")
+        bundle = fetch(ticker, provider or defaults.get("provider", "auto"), period != "annual", refresh)
+        st = StatementsEngine().run(bundle)
+        if st:
+            st.notes.extend(bundle.get("notes", []))
+            st.notes.append(f"{period} · {bundle.get('source', 'source unavailable')} · original currency {st.currency or 'unknown'}")
+            if period == "ttm":
+                trailing(st)
+            if currency:
+                convert(st, currency, refresh)
     except Exception as exc:  # noqa: BLE001
         _fail(exc)
     if st is None:
@@ -657,13 +679,13 @@ def statements(
         typer.echo(_json.dumps(dataclasses.asdict(st), indent=2))
         return
     if export:
-        _export_statements(st, export)
+        _export_statements(st, export, period)
         console.print(f"Saved to {export}")
         return
-    _print_statements(st, ticker)
+    _print_statements(st, ticker, period)
 
 
-def _export_statements(st: typing.Any, path: str) -> None:
+def _export_statements(st: typing.Any, path: str, period: str = "annual") -> None:
     import dataclasses
     import json as _json
 
@@ -675,13 +697,16 @@ def _export_statements(st: typing.Any, path: str) -> None:
         raise typer.BadParameter("--export must end in .csv or .json")
     with open(path, "w", newline="", encoding="utf-8") as handle:
         writer = safe_csv_writer(handle)
-        writer.writerow(["Statement", "Line item", *(f"FY{p[:4]}" for p in st.periods), "Computed"])
+        writer.writerow(["Statement", "Line item", *(f"FY{p[:4]}" if period == "annual" else f"{period} {p}" for p in st.periods), "Computed"])
         for name, lines in (("Income statement", st.income), ("Balance sheet", st.balance), ("Cash flow", st.cashflow)):
             for ln in lines:
                 writer.writerow([name, ln.label, *("" if v is None else v * ln.sign for v in ln.values), "yes" if ln.computed else ""])
+        for note in st.notes:
+            if "Frankfurter" in note:
+                writer.writerow(["FX", note])
 
 
-def _print_statements(st: typing.Any, ticker: str) -> None:
+def _print_statements(st: typing.Any, ticker: str, period: str = "annual") -> None:
     from isoline.exporters.report import _acct, _scale
 
     values = [v for lines in (st.income, st.balance, st.cashflow) for ln in lines if not ln.per_share for v in ln.values]
@@ -696,7 +721,7 @@ def _print_statements(st: typing.Any, ticker: str) -> None:
         table = Table(title=title, title_justify="left", show_lines=False)
         table.add_column("Line item")
         for p in st.periods:
-            table.add_column(f"FY{p[:4]}", justify="right")
+            table.add_column(f"FY{p[:4]}" if period == "annual" else f"{period} {p}", justify="right")
         for ln in lines:
             cells = [_acct(None if v is None else v * ln.sign, 1 if ln.per_share else div, 2 if ln.per_share else nd) for v in ln.values]
             cells = [c.replace('<span class="na">n/a</span>', "n/a") for c in cells]
@@ -1061,3 +1086,14 @@ def reverse(
     for note in result.notes:
         console.print(f"[dim]{escape(note)}[/]")
     console.print("[dim]Illustrative assumptions only. Actual cash flows may differ.[/]")
+
+
+@app.command()
+def cache(action: str) -> None:
+    """Inspect cached snapshots (info) or delete them (clear)."""
+    from isoline.core.storage import cache_info
+
+    if action not in ("info", "clear"):
+        raise typer.BadParameter("Choose info or clear.")
+    total, active = cache_info(action == "clear")
+    typer.echo(f"{active} fresh / {total} stored snapshots")

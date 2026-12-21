@@ -26,9 +26,21 @@ def _default_dcf(financials: dict[str, Any], ticker: str) -> dict[str, Any] | No
 
 
 class IsolineScanner:
+    def __init__(self, provider: str | None = None, refresh: bool = False):
+        self.provider = provider
+        self.refresh = refresh
+
     def scan(self, ticker: str) -> ScanResult:
         start = time.time()
-        financials = load_financials(ticker)
+        from isoline.core.validation import validate_ticker
+
+        ticker = validate_ticker(ticker)
+        if self.provider:
+            from isoline.core.providers import fetch
+
+            financials = fetch(ticker, self.provider, refresh=self.refresh, loader=load_financials)
+        else:
+            financials = load_financials(ticker)
         valuation = ValuationEngine().run(financials)
         health = HealthEngine().run(financials)
         growth = GrowthEngine().run(financials)
