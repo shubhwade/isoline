@@ -16,7 +16,6 @@ from rich.table import Table
 from isoline import __version__
 from isoline.branding import BRAND
 from isoline.core.comparison import SECTIONS, all_metrics, format_value, stronger
-from isoline.core.errors import IsolineError
 from isoline.core.result import ScanResult
 from isoline.core.scanner import IsolineScanner
 from isoline.exporters._safe import safe_csv_writer
@@ -814,8 +813,8 @@ def _print_screen(outcome: typing.Any, _sector: str = "") -> None:
     for r in results:
         table.add_row(
             r.ticker,
-            str(r.health.piotroski_f),
-            f"{r.health.debt_to_equity:.2f}",
+            _format_metric(r.health.piotroski_f),
+            _format_metric(r.health.debt_to_equity),
             r.highest_concern,
         )
     console.print(table)
@@ -823,6 +822,11 @@ def _print_screen(outcome: typing.Any, _sector: str = "") -> None:
 
 @app.command()
 def screen(
+    universe: str | None = typer.Option(None, "--universe", help="Ticker file or example sector."),
+    where: str = typer.Option("", "--where"),
+    sort: str = typer.Option("", "--sort", help="Metric, prefix with - for descending."),
+    limit: int = typer.Option(500, "--limit", min=1, max=500),
+    json_output: bool = typer.Option(False, "--json"),
     sector: str = typer.Argument("IT", help="Sector to screen."),
     min_piotroski: int = typer.Option(6, help="Minimum Piotroski score."),
     max_de: float = typer.Option(1.0, help="Maximum debt-to-equity ratio."),
@@ -845,10 +849,25 @@ def screen(
         raise typer.Exit(code=2) from None
 
     try:
-        outcome = screen_sector(sector, min_piotroski, max_de)
-    except IsolineError as exc:
+        from isoline.core.universe import screen_list
+        from isoline.core.universe import universe as resolve
+
+        custom = bool(universe or where or sort or limit != 500)
+        if custom:
+            filters = where or f"piotroski>={min_piotroski} and debt_to_equity<={max_de:.10f}"
+            outcome = screen_list(resolve(universe or sector), filters, sort, limit)
+        else:
+            outcome = screen_sector(sector, min_piotroski, max_de)
+    except InvalidInputError as exc:
+        raise typer.BadParameter(str(exc)) from None
+    except (OSError, ValueError) as exc:
         _fail(exc)
     results = outcome.matches
+    if json_output:
+        import json
+
+        typer.echo(json.dumps({"matches": [r.to_dict() for r in results], "skipped": outcome.skipped}))
+        return
     _print_screen(outcome)
 
     if export:
@@ -940,6 +959,8 @@ def screen(
     from isoline.exporters.html_dashboard import HtmlDashboardExporter
 
     criteria = f"{sector}: Piotroski F at least {min_piotroski}, debt/equity at most {max_de:g}"
+    if custom:
+        criteria = f"{universe or sector}: {filters}. Sort {sort or 'input order'}, limit {limit}."
     ExcelExporter().export_screen(results, "screen_results.xlsx")
     HtmlDashboardExporter().export_screen(results, "screen_dashboard.html", criteria)
     print("Saved: screen_results.xlsx and screen_dashboard.html")
@@ -1111,3 +1132,80 @@ def cache(action: str) -> None:
         raise typer.BadParameter("Choose info or clear.")
     total, active = cache_info(action == "clear")
     typer.echo(f"{active} fresh / {total} stored snapshots")
+
+
+@app.command()
+def watch(
+    action: str,
+    tickers: list[str] | None = typer.Argument(None),
+    where: str = typer.Option("", "--where"),
+    sort: str = typer.Option("", "--sort"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Add, remove, list or run a local watchlist."""
+    import json
+
+    from isoline.core.storage import watch as update
+    from isoline.core.universe import screen_list
+
+    if action not in ("add", "remove", "run", "list") or bool(tickers) != (action in ("add", "remove")):
+        raise typer.BadParameter("Use watch add/remove TICKER... or watch list/run.")
+    try:
+        items = update(tickers if action == "add" else None, tickers if action == "remove" else None)
+        if action == "run" and items:
+            outcome = screen_list(items, where, sort)
+            if not json_output:
+                _print_screen(outcome)
+                return
+            typer.echo(json.dumps({"matches": [r.to_dict() for r in outcome.matches], "skipped": outcome.skipped}))
+        else:
+            typer.echo(json.dumps(items) if json_output else "\n".join(items) or "Watchlist empty. Use isoline watch add AAPL.")
+    except (ValueError, OSError) as exc:
+        _fail(exc)
+
+
+@app.command()
+def peers(
+    ticker: str,
+    members: list[str] | None = typer.Argument(None),
+    export: str | None = typer.Option(None, "--export", help="Save .html, .json or .csv"),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Compare a company with a list of sector or industry peers."""
+    import json
+    from pathlib import Path
+
+    from isoline.core.storage import config
+    from isoline.core.universe import peers as compare_peers
+    from isoline.exporters.report import peer_report
+
+    try:
+        result = compare_peers(ticker, members or config().get("peers", {}).get(ticker.upper(), []))
+        data = json.dumps(result.to_dict(), indent=2)
+        headers = ["Measure", "Target", "N", "Q1", "Median", "Q3", "Percentile"]
+        rows = [[k, *[d[c] for c in ("value", "n", "q1", "median", "q3", "percentile")]] for k, d in result.distributions.items()]
+        if export:
+            path = Path(export)
+            if path.suffix == ".html":
+                path.write_text(peer_report(result), encoding="utf-8")
+            elif path.suffix == ".json":
+                path.write_text(data, encoding="utf-8")
+            elif path.suffix == ".csv":
+                with path.open("w", newline="", encoding="utf-8") as handle:
+                    writer = safe_csv_writer(handle)
+                    writer.writerow(headers)
+                    writer.writerows(rows)
+            else:
+                raise typer.BadParameter("Use .html, .json or .csv")
+        if json_output:
+            typer.echo(data)
+            return
+        table = Table(*headers, title=f"{escape(result.ticker)} vs selected peers")
+        for row in rows:
+            table.add_row(*[_format_metric(v) for v in row])
+        console.print(table)
+        for name, reason in result.skipped.items():
+            typer.echo(f"Skipped {name}: {reason}")
+        typer.echo("Higher means larger, not necessarily better. Requires two peers per measure. Not investment advice.")
+    except (OSError, ValueError) as exc:
+        _fail(exc)

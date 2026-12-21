@@ -96,3 +96,18 @@ open("aapl.json", "w", encoding="utf-8").write(scan("AAPL").to_json())
 ```
 
 Data comes from Yahoo Finance via `yfinance` (unofficial, may be delayed or incomplete). Output is screening statistics, not investment advice.
+
+## Research
+
+```python
+import isoline
+from isoline.sdk import peers
+
+company = isoline.analyze("AAPL")
+print(company.to_frame())  # annual score history
+print(peers("AAPL", ["MSFT", "HPQ", "DELL"]).to_frame())
+```
+
+`analyze` is a lazy alias of scan. ScanResult adds source, reporting_currency,
+score_history and explanations on RedFlag. Missing annual measurements include
+a reason in the same period's reasons dictionary.

@@ -25,6 +25,8 @@ isoline serve
 | `scan` | `ticker` | `{"result": ScanResult}` (same JSON as `scan(...).to_dict()`) |
 | `scan_ticker` | `ticker`, optional `exchange` (`NSE`, `BSE`, `LSE`, `NYSE`, `NASDAQ`, `US`) | same; `INFY` + `NSE` scans `INFY.NS`; a ticker that already has a suffix is left alone; unknown exchange is an error |
 | `compare` | `ticker_a`, `ticker_b` | `{"result": CompareResult}` |
+| `peers` | `ticker`, `members` (ticker list) | Distributions, periods and exceptions |
+| `history`, `red_flags` | `ticker` | Annual indicators or flags with source and currency |
 | `screen` | optional `sector` (`IT` or `Banking`, default `IT`), `min_piotroski` (default 0), `max_de` (default 10) | `{"matches": [ScanResult...], "skipped": {ticker: reason}}`; unknown sector is an error |
 | `statements` | `ticker` | `{"ticker", "statements": {periods, currency, income, balance, cashflow, notes}}`; values as reported, `sign` -1 marks a cost |
 | `reverse` | `ticker`, optional `price` (positive, per share in reporting currency), `discount`, `terminal`, `years` | `{"result": ReverseDCFResult}` with [implied growth](valuation.md#reverse-dcf), annual cash flows and discount sensitivity |
@@ -109,3 +111,7 @@ Ask the assistant to:
 - The client cannot start the server: make sure `isoline` is on the PATH of the app that launches it (on Windows/macOS GUI apps this can differ from your terminal; use the full path to `isoline` in `command`).
 - A ticker is not found: add the exchange suffix (`INFY.NS`) or pass `exchange` to `scan_ticker`.
 - Data is from Yahoo Finance (unofficial). Output is screening statistics, not investment advice.
+
+For custom `screen` requests supply a ticker array in `universe` and optional
+`where`, `sort` and `limit` as in [custom screening](cli.md#custom-screening).
+The server accepts no file paths. Put all custom thresholds in the expression.

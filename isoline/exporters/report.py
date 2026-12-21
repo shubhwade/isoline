@@ -1162,3 +1162,20 @@ def portfolio_report(results: Sequence[ScanResult], requested: Sequence[str] = (
         + _section("4", "glossary", "Glossary", _glossary())
     )
     return _page("Portfolio overview", "Portfolio report", f"{len(results)} companies", body, "Yahoo Finance (yfinance)")
+
+
+def peer_report(result: Any) -> str:
+    """Render the supplied distributions without calling a provider."""
+    from html import escape
+
+    rows = ""
+    for name, d in result.distributions.items():
+        cells = "".join(f'<td class="num">{_num(d[key])}</td>' for key in ("value", "n", "q1", "median", "q3", "percentile"))
+        rows += f'<tr><td>{escape(name)}</td>{cells}<td>{escape(d["reason"] or "")}</td></tr>'
+    headings = "".join(f"<th>{h}</th>" for h in ("Metric", "Target", "N", "Q1", "Median", "Q3", "Percentile", "Notes"))
+    body = f'<p>Raw percentile against selected peers. Higher means larger. Rates use decimals. Fiscal dates may differ.</p><div class="scroll"><table class="data"><thead><tr>{headings}</tr></thead><tbody>{rows}</tbody></table></div>'
+    for ticker, details in result.periods.items():
+        body += f'<p>{escape(ticker)} · {escape(str(details["period"] or "n/a"))} · {escape(str(details["currency"] or "n/a"))} · {escape(details["source"])}</p>'
+    for ticker, reason in result.skipped.items():
+        body += f'<p>Skipped {escape(ticker)} · {escape(reason)}</p>'
+    return _page(escape(result.ticker), "Peer comparison", escape(", ".join(result.members)), body, "See each company above")

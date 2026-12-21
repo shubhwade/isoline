@@ -58,6 +58,18 @@ TOOL_DEFINITIONS: list[types.Tool] = [
         outputSchema={"type": "object"},
     ),
     types.Tool(
+        name="peers",
+        description="Compare target with explicitly selected peers, including medians, quartiles and percentile ranks.",
+        inputSchema={"type": "object", "properties": {"ticker":{"type":"string"}, "members":{"type":"array","minItems":1,"maxItems":500,"items":{"type":"string"}}}, "required":["ticker","members"], "additionalProperties":False},
+        outputSchema={"type":"object"},
+    ),
+    *(types.Tool(name=name, description=description,
+        inputSchema={"type":"object","properties":{"ticker":{"type":"string"}},"required":["ticker"],"additionalProperties":False},
+        outputSchema={"type":"object"}) for name,description in [
+        ("history","Get annual scores and missing input reasons."),
+        ("red_flags","List financial red flags with severity and explanations.")
+    ]),
+    types.Tool(
         name="screen",
         title="Screen sector tickers",
         description="Run a simple sector screener and return matching tickers.",
@@ -67,6 +79,10 @@ TOOL_DEFINITIONS: list[types.Tool] = [
                 "sector": {"type": "string"},
                 "min_piotroski": {"type": "number"},
                 "max_de": {"type": "number"},
+                "universe": {"type":"array","minItems":1,"maxItems":500,"items":{"type":"string"}},
+                "where": {"type":"string","maxLength":1024},
+                "sort": {"type":"string"},
+                "limit": {"type":"integer","minimum":1,"maximum":500},
             },
             "required": [],
             "additionalProperties": False,
@@ -190,6 +206,24 @@ async def handle_tool_call(
         ticker_b = validate_ticker(arguments["ticker_b"])
         comparison = IsolineScanner().compare(ticker_a, ticker_b)
         payload = {"result": json.loads(comparison.to_json())}
+    elif name == "peers":
+        from isoline.core.universe import peers
+
+        payload = {"result": peers(arguments.get("ticker", ""), arguments.get("members", [])).to_dict()}
+    elif name in ("history","red_flags"):
+        r = IsolineScanner().scan(validate_ticker(arguments.get("ticker")))
+        payload = {"source": r.source, "currency": r.reporting_currency, name: r.score_history if name=="history" else r.to_dict()["red_flags"]}
+    elif name == "screen" and any(k in arguments for k in ("universe","where","sort","limit")):
+        from isoline.core.screening import UNIVERSES, resolve_sector
+        from isoline.core.universe import screen_list
+
+        items=arguments.get("universe")
+        if items is None:
+            items=UNIVERSES[resolve_sector(validate_sector(arguments.get("sector")))]
+        if "min_piotroski" in arguments or "max_de" in arguments:
+            raise ValueError("Include thresholds in where for a custom screen.")
+        custom=screen_list(items, arguments.get("where",""),arguments.get("sort",""),arguments.get("limit",500))
+        payload={"matches":[r.to_dict() for r in custom.matches],"skipped":custom.skipped}
     elif name == "screen":
         from isoline.core.screening import screen_sector
 

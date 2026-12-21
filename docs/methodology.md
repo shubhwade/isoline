@@ -70,7 +70,7 @@ TATA uses the cash-flow form of total accruals. A score above **-2.22** raises a
 
 Annual data only; no restatement tracking; no currency conversion (ratios are unit-free, absolute
 values are in the reporting currency); fiscal years are not calendar-aligned across companies;
-sector peer valuation is not implemented; data quality is bounded by Yahoo Finance.
+peer context requires an explicit cohort; data quality is bounded by Yahoo Finance.
 
 ## Quality metrics (v0.3.3, `isoline/core/engines/quality.py`)
 
