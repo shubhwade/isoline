@@ -151,6 +151,8 @@ def fetch(
     else:
         backend = provider
         name = provider.name
+    if name == "fmp" and not (os.getenv("FMP_API_KEY") or storage.config().get("fmp_api_key")):
+        raise ValueError("Set FMP_API_KEY before choosing fmp.")
     key = json.dumps([name, ticker, quarterly])
     cached = None if refresh else storage.read(key)
     if cached:
@@ -169,6 +171,14 @@ def fetch(
         bundle = loader(ticker)
     else:
         bundle = backend.fetch(ticker, quarterly)
+    if (
+        name == "auto"
+        and not quarterly
+        and bundle.get("info", {}).get("symbol")
+        and not any(isinstance(bundle.get(k), pd.DataFrame) and not bundle[k].empty for k in FRAMES)
+    ):
+        # Preserve the original scan of quote-only listings without caching empty statements.
+        return bundle
     if not any(isinstance(bundle.get(k), pd.DataFrame) and not bundle[k].empty for k in FRAMES):
         raise NoDataError("No statements returned. Check the ticker or select another provider.")
     payload: dict[str, Any] = {k: bundle[k] for k in ("source", "notes", "derived") if k in bundle}

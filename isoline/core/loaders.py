@@ -191,6 +191,7 @@ def _fallback(ticker: str, primary: IsolineError) -> dict[str, Any]:
         logger.debug("EDGAR fallback failed for %s: %s", ticker, exc)
         raise primary from exc
     bundle["notes"] = [
+        *bundle.get("notes", []),
         f"Yahoo Finance was unavailable ({primary}); figures come from SEC EDGAR annual "
         "filings. No live price, so valuation multiples are n/a."
     ]

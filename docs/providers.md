@@ -30,3 +30,18 @@ Use annual data for scores. Currency display multiplies each monetary line by th
 [Frankfurter](https://frankfurter.dev/) period-end reference rate, including flows.
 For TTM the single closing rate applies to the full period. The quote date and original
 currency appear in notes. This is a display conversion, unsuitable for statutory translation.
+
+Use the [SEC frames API](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+directly from Python for a US-GAAP USD cross-section. The calendar convention differs
+from a fiscal year. These rows are never mixed into company statements.
+
+```python
+from isoline.core.edgar import frame
+
+assets = frame("Assets", 2023, 4, instant=True)
+print(assets["data"][:2])
+```
+
+For Companyfacts the newest filing wins within each concept and fiscal date.
+Different values filed on different dates trigger a review note. A difference
+may indicate a reclassification rather than an accounting error.
