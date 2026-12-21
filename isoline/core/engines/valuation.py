@@ -19,7 +19,7 @@ def _safe_value(value: typing.Any) -> float | None:
         value_float = float(value)
     except (TypeError, ValueError, Exception):
         return None
-    if np.isnan(value_float):
+    if not np.isfinite(value_float):
         return None
     return value_float
 
@@ -74,8 +74,7 @@ class ValuationEngine:
                 ev = float(market_cap) + float(total_debt) - float(cash)
                 ev_ebitda = _safe_divide(ev, ebitda)
 
-        # Peer comparison is not implemented: yfinance exposes no peer list, so the
-        # previous "fair" default was a fabricated answer. Report "n/a" instead.
+        # Peer context requires an explicit cohort. Preserve the legacy field.
         vs_sector = None
         flag = None
 

@@ -101,6 +101,7 @@ latest available filings, which may include restatements.
 
 | Indicator | Definition and reference |
 |---|---|
+| Montier C | Count of six year-over-year tests. Net income less CFO increases, receivables/sales rises, inventory/cost of sales rises, other current assets/sales rises, cash-flow depreciation (possibly including amortization) / gross PPE falls, assets grow over 10%. All six are required. Adaptation of Montier (2008), *Cooking the Books, or, More Sailing Under the Black Flag*. |
 | Zmijewski | Rounded X = −4.3 − 4.5 × net income/assets + 5.7 × liabilities/assets − 0.004 × current assets/current liabilities. Zmijewski (1984), *Methodological Issues Related to the Estimation of Financial Distress Prediction Models*. This is a discriminant index, not a probability. |
 | Springate | S = (1.03 × working capital + 3.07 × EBIT + 0.4 × sales)/assets + 0.66 × pretax income/current liabilities. Springate (1978), *Predicting the Possibility of Failure in a Canadian Firm*, Simon Fraser University. |
 | Sloan cash proxy | (net income − operating cash flow) / mean beginning and ending assets. Cash-flow adaptation of Sloan (1996), *Do Stock Prices Fully Reflect Information in Accruals and Cash Flows About Future Earnings?* The original study used balance-sheet accruals. |

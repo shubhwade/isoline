@@ -67,7 +67,7 @@ def models(fin: dict[str, Any], latest: bool) -> tuple[dict[str, float | None], 
     def get(key: str, i: int = 0) -> float:
         frame = (
             "income_stmt"
-            if key in ("net_income", "ebit", "pretax", "revenue", "Diluted EPS", "sga")
+            if key in ("net_income", "ebit", "pretax", "revenue", "Diluted EPS", "cogs")
             else "cashflow"
             if key in ("cfo", "capex")
             else "balance_sheet"
@@ -158,6 +158,33 @@ def models(fin: dict[str, Any], latest: bool) -> tuple[dict[str, float | None], 
         "return_on_capital",
         lambda: get("ebit") / positive(wc() + get("ppe"), "Working capital plus net PPE"),
     )
+
+    def montier() -> float:
+        def gap(i: int) -> float:
+            return get("net_income", i) - get("cfo", i)
+
+        def intensity(key: str, denom: str, i: int) -> float:
+            return get(key, i) / positive(get(denom, i), denom)
+
+        def depreciation(i: int) -> float:
+            d = at(series(fin.get("cashflow"), "depreciation"), i)
+            if d is None:
+                raise Missing("Missing cash flow depreciation")
+            return abs(d) / positive(get("Gross PPE", i), "Gross PPE")
+
+        return sum(
+            (
+                gap(0) > gap(1),
+                intensity("receivables", "revenue", 0) > intensity("receivables", "revenue", 1),
+                intensity("inventory", "cogs", 0) > intensity("inventory", "cogs", 1),
+                intensity("Other Current Assets", "revenue", 0)
+                > intensity("Other Current Assets", "revenue", 1),
+                depreciation(0) < depreciation(1),
+                assets() / positive(get("total_assets", 1), "Prior assets") > 1.1,
+            )
+        )
+
+    record("montier_c", montier)
     record("rule_of_40", rule40)
     return values, reasons
 
@@ -213,13 +240,16 @@ def signals(fin: dict[str, Any]) -> list[RedFlag]:
     return flags
 
 
-def enrich(result: ScanResult, fin: dict[str, Any]) -> None:
+def enrich(
+    result: ScanResult, fin: dict[str, Any], periods: list[tuple[str, dict[str, Any]]]
+) -> None:
     info = fin.get("info") or {}
     result.source = fin.get("source") or "Source unavailable"
     result.reporting_currency = info.get("financialCurrency") or info.get("currency")
-    periods = windows(fin)
+    from isoline.core.universe import metrics as scan_metrics
+
     for index, (period, view) in enumerate(periods):
-        health = HealthEngine().run(view)
+        health = HealthEngine().run(view) if index else result.health
         flags = FlagsEngine().run(view)
         metrics, reasons = models(view, index == 0)
         metrics.update(
@@ -244,6 +274,26 @@ def enrich(result: ScanResult, fin: dict[str, Any]) -> None:
         result.score_history.append({"period": period, "metrics": metrics, "reasons": reasons})
         if index == 0:
             result.red_flags.extend(signals(view))
-            if result.highest_concern == "low" and any(f.severity == "medium" for f in result.red_flags):
+            if result.highest_concern == "low" and any(
+                f.severity == "medium" for f in result.red_flags
+            ):
                 result.highest_concern = "medium"
     result.score_history.reverse()
+    latest = result.score_history[-1] if periods else {}
+    direct = {
+        "pe_ratio": "trailingPE",
+        "pb_ratio": "priceToBook",
+        "ev_ebitda": "enterpriseToEbitda",
+    }
+    for key, number in scan_metrics(result).items():
+        provider_ratio = key in direct and to_float(info.get(direct[key])) is not None
+        reason = latest.get("reasons", {}).get(key)
+        if number is None and not reason:
+            reason = "Insufficient comparable inputs or undefined denominator"
+        result.provenance[key] = {
+            "source": result.source,
+            "period": None if provider_ratio else latest.get("period"),
+            "currency": result.reporting_currency,
+            "basis": "provider multiple" if provider_ratio else "derived",
+            "reason": reason,
+        }

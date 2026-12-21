@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from typing import Any, Protocol
 from urllib.parse import urlencode
@@ -170,9 +171,11 @@ def fetch(
         bundle = backend.fetch(ticker, quarterly)
     if not any(isinstance(bundle.get(k), pd.DataFrame) and not bundle[k].empty for k in FRAMES):
         raise NoDataError("No statements returned. Check the ticker or select another provider.")
-    payload: dict[str, Any] = {k: bundle[k] for k in ("source", "notes") if k in bundle}
+    payload: dict[str, Any] = {k: bundle[k] for k in ("source", "notes", "derived") if k in bundle}
     payload["info"] = {
-        k: v for k, v in bundle.get("info", {}).items() if isinstance(v, (str, int, float, bool))
+        k: v
+        for k, v in bundle.get("info", {}).items()
+        if isinstance(v, (str, int, float, bool)) and (not isinstance(v, float) or math.isfinite(v))
     }
     for k in FRAMES:
         frame = bundle.get(k)

@@ -144,6 +144,7 @@ class ScanResult:
     dcf: dict[str, Any] | None = None
     source: str = ""
     reporting_currency: str | None = None
+    provenance: dict[str, dict[str, Any]] = field(default_factory=dict)
     score_history: list[dict[str, Any]] = field(default_factory=list)
 
     def to_frame(self) -> Any:

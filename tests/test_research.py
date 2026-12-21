@@ -51,10 +51,16 @@ def sample():
 
 def test_golden_models():
     fin = sample()
+    fin["income_stmt"].loc["Cost Of Revenue"] = [60, 55]
+    fin["balance_sheet"].loc["Other Current Assets"] = [12, 9]
+    fin["balance_sheet"].loc["Accounts Receivable"] = [25, 22]
+    fin["balance_sheet"].loc["Gross PPE"] = [25, 24]
+    fin["cashflow"].loc["Depreciation"] = [2, 3]
     scores, notes = models(fin, True)
     assert not notes
     assert scores == pytest.approx(
         dict(
+            montier_c=4,
             zmijewski=-1.908,
             springate=1.795,
             sloan_cash=-0.02,

@@ -84,7 +84,7 @@ th,td{padding:5px 8px;text-align:left;vertical-align:top}
 table.data thead th{font-size:11.5px;font-weight:700;border-bottom:1px solid #1a1a1a;vertical-align:bottom}
 table.data tbody td{border-bottom:1px solid #e3e3e3}
 .num{text-align:right;white-space:nowrap}
-.na{color:#777}
+.na{color:#666}
 .good{color:#1d6b3a;font-weight:700}.warn{color:#8a5a00;font-weight:700}.bad{color:#b42318;font-weight:700}.neutral{font-weight:700}
 .mean{color:#333;font-size:12.5px}
 table.fs{table-layout:fixed;margin-top:4px}
@@ -124,6 +124,14 @@ footer.rep{margin-top:8px;color:#555;font-size:10.5px;display:flex;justify-conte
 td.base{font-weight:700;text-decoration:underline}
 @media (max-width:760px){.page{padding:20px 16px;margin:0}table.kd td{display:inline-block;width:50%;border-right:0;border-bottom:1px solid #ddd}
 .two{grid-template-columns:minmax(0,1fr)}dl.gloss,ol.toc{columns:1}.scroll{overflow-x:auto}table.fs{min-width:620px}h1{font-size:22px}}
+@media screen and (prefers-color-scheme: dark){
+body{background:#101010;color:#f3f3f1}.page{background:#191919}
+.page :is(.top,.top b,.k,.c,.cap,.what,.mean,.na,.note,.disc,.rep,.ident,.lbl,.src,.memo td,.cur,dd){color:#c5c5c1}
+.page :is(.howto,.howto b){background:#292929;color:#eee}
+.page :is(h2,th,td,table,.top,.disc){border-color:#777!important}
+.good{color:#82df9c}.bad{color:#ff918b}.warn{color:#ffd17c}
+.chart svg{background:white}
+}
 @page{size:A4;margin:15mm 14mm 17mm;
 @bottom-left{content:"__FOOT__";font:7.5pt Arial,Helvetica,sans-serif;color:#555}
 @bottom-right{content:"Page " counter(page) " of " counter(pages);font:7.5pt Arial,Helvetica,sans-serif;color:#555}}

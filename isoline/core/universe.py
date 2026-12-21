@@ -22,7 +22,7 @@ FIELDS = {
     "growth": "revenue_cagr_3y pat_cagr_3y fcf_yield",
     "valuation": "pe_ratio pb_ratio ev_ebitda",
 }
-MODELS = "zmijewski springate sloan_cash graham_number earnings_yield return_on_capital rule_of_40".split()
+MODELS = "montier_c zmijewski springate sloan_cash graham_number earnings_yield return_on_capital rule_of_40".split()
 NAMES = ["beneish_m", *(key for group in FIELDS.values() for key in group.split()), *MODELS]
 OPS = {
     ">": operator.gt,

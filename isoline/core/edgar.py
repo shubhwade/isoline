@@ -166,8 +166,8 @@ def _frame(facts: dict[str, Any], mapping: dict[str, list[str]], rows: list[str]
             if units:
                 pts = _annual_points(units, flow)
                 if pts:
-                    data[label] = pts
-                    break
+                    # Keep preferred concepts on overlaps, fill older periods from aliases.
+                    data[label] = {**pts, **data.get(label, {})}
     if not data:
         return pd.DataFrame()
     ends = sorted({e for pts in data.values() for e in pts}, reverse=True)[:years]
@@ -185,9 +185,11 @@ def build_bundle(symbol: str, name: str, payload: dict[str, Any]) -> dict[str, A
     balance = _frame(facts, _INSTANT, list(_INSTANT), flow=False)
     if income.empty and balance.empty and cash.empty:
         raise NoDataError(f"SEC EDGAR has no annual XBRL statements for '{symbol}'")
+    derived: list[str] = []
     if not income.empty and "Gross Profit" not in income.index and {
         "Total Revenue", "Cost Of Revenue"
     } <= set(income.index):
+        derived.append("gross_profit")
         income.loc["Gross Profit"] = income.loc["Total Revenue"] - income.loc["Cost Of Revenue"]
     shares = None
     dei = facts.get("dei", {}).get("EntityCommonStockSharesOutstanding", {}).get("units", {})
@@ -207,6 +209,7 @@ def build_bundle(symbol: str, name: str, payload: dict[str, Any]) -> dict[str, A
         "balance_sheet": balance,
         "cashflow": cash,
         "fast_info": {},
+        "derived": derived,
         "source": "SEC EDGAR (annual 10-K XBRL facts)",
     }
 
