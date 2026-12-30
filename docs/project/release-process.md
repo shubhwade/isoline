@@ -20,10 +20,10 @@ still evolving. No API or CLI removals are planned. A 1.0 commitment would be pr
 
 ## Before tagging
 
-Resolve the [release blockers](roadmap.md), verify CI for Python 3.10–3.14 on Linux
-and Windows and for 3.10 and 3.14 on Intel macOS. Run the **Apple silicon** workflow from
-the Actions tab, which covers 3.10–3.14 on `macos-latest`, and re-run any job that GitHub
-cancels before it starts. Then check the install smoke tests, CodeQL, Bandit, pip-audit and
+Resolve the [release blockers](roadmap.md), check that CI is green
+on main, then run the **Full matrix** and **Apple silicon** workflows on main from the
+Actions tab. Together they cover Python 3.10–3.14 on Linux, Windows and macOS, and clean
+installs. Re-run any job that GitHub cancels before it starts. Then check the install smoke tests, CodeQL, Bandit, pip-audit and
 strict MkDocs build. Re-run the generator for any interface or inline website changes.
 
 ```bash
