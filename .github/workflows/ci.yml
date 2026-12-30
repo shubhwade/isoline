@@ -18,6 +18,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # One plain, named test job at the top of the run. It takes the place of Linux with
+  # Python 3.12 in the matrix below. The matrix jobs also enforce coverage.
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - run: ruff check isoline tests
+      - run: bandit -q -r isoline -ll
+      - run: mypy --strict isoline
+      - run: pytest
+
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
@@ -26,6 +45,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        exclude:
+          - os: ubuntu-latest   # the "Tests" job above
+            python-version: "3.12"
         # GitHub often cancels Apple silicon jobs that never get a runner, so every run tests
         # the oldest and newest Python on Intel. macos.yml covers Apple silicon on demand.
         include:
@@ -46,21 +68,6 @@ jobs:
       - run: bandit -q -r isoline -ll   # fail on medium or high severity findings
       - run: mypy --strict isoline
       - run: pytest --cov=isoline.core --cov-report=term-missing --cov-fail-under=90
-
-  mcp-sdk-1:
-    # The default install resolves the newest MCP SDK (2.x); keep the 1.x code path covered too.
-    name: MCP server on SDK 1.x
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - run: python -m pip install -e ".[dev]" "mcp>=1.20,<2"
-      - run: python -c "import importlib.metadata as m; v = m.version('mcp'); print('mcp', v); assert v.startswith('1.')"
-      - run: pytest tests/test_mcp_server.py tests/test_mcp_offline.py tests/test_security.py
 
   install-smoke:
     name: Clean install from built wheel
@@ -96,3 +103,18 @@ jobs:
           if [ -d "$RUNNER_TEMP/clean"/Scripts ]; then BIN="$RUNNER_TEMP/clean"/Scripts; else BIN="$RUNNER_TEMP/clean"/bin; fi
           $BIN/python -m pip install "$(ls dist/*.whl)[mcp]"
           $BIN/python -c "import isoline.mcp.server"
+
+  mcp-sdk-1:
+    # The default install resolves the newest MCP SDK (2.x); keep the 1.x code path covered too.
+    name: MCP server on SDK 1.x
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]" "mcp>=1.20,<2"
+      - run: python -c "import importlib.metadata as m; v = m.version('mcp'); print('mcp', v); assert v.startswith('1.')"
+      - run: pytest tests/test_mcp_server.py tests/test_mcp_offline.py tests/test_security.py
