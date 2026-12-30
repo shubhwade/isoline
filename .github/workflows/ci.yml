@@ -7,6 +7,16 @@ on:
 permissions:
   contents: read
 
+# Some dependencies no longer ship Intel macOS wheels in their newest version. Use the
+# newest version that has a wheel instead of compiling it.
+env:
+  PIP_PREFER_BINARY: "1"
+
+# A newer push to a pull request replaces its older run, so stale jobs don't hold runners.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
@@ -14,8 +24,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        # GitHub often cancels Apple silicon jobs that never get a runner, so every run tests
+        # the oldest and newest Python on Intel. macos.yml covers Apple silicon on demand.
+        include:
+          - os: macos-26-intel
+            python-version: "3.10"
+          - os: macos-26-intel
+            python-version: "3.14"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -51,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
     steps:
       - uses: actions/checkout@v7
         with:
