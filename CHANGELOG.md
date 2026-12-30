@@ -4,6 +4,7 @@
 
 ### Changed
 - **Website redesigned around one idea.** A single set of contour lines forms a mountain, turns into the Isoline mark, then becomes the statement table, the nine Piotroski rings, the Altman scale, a gap for missing data, the valuation fan and the printed report as the page scrolls. Every figure is engine output for the synthetic company, and the tests re-run the engine to check it. The page adds a share price slider for the reverse DCF, all 14 commands, a formula table, questions and answers, and fuller structured data. With reduced motion every scene shows its final state.
+- The website's text starts closer to the left edge, most visibly on wide screens. The three headline lines, the logo and the text below now start on the same line.
 - The website uses one art-directed colour sequence. The light and dark switch is gone.
 - The link preview image matches the new page. `examples/make_og_image.py` renders it, so `make_demo_gif.py` no longer does.
 
