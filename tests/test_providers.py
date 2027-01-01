@@ -45,6 +45,19 @@ def test_unusable_cache_never_blocks_a_scan(tmp_path, monkeypatch, damage):
     assert CliRunner().invoke(app, ["watch", "add", "AAPL"]).exit_code != 0
 
 
+def test_expired_snapshots_are_deleted_but_watchlists_stay(tmp_path, monkeypatch):
+    monkeypatch.setenv("ISOLINE_HOME", str(tmp_path))
+    storage.watch(add=["AAPL"])
+    with patch("isoline.core.storage.time.time", return_value=100):
+        storage.write("old", {"n": 1}, 10)
+        storage.write("fresh", {"n": 2}, 1000)
+    with patch("isoline.core.storage.time.time", return_value=200):
+        storage.write("new", {"n": 3}, 10)
+        assert storage.cache_info() == (2, 2)
+        assert storage.read("old") is None and storage.read("fresh") == {"n": 2}
+    assert storage.watch() == ["AAPL"]
+
+
 def test_ttm_and_fx():
     st = StatementsEngine().run(synthetic())
     with pytest.raises(ValueError):

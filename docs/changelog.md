@@ -11,6 +11,7 @@
 ### Fixed
 - DCF scenarios with negative growth were in the wrong order: Bear shrank more slowly than Base, and Bull faster. Bear is now always the weakest case. Results for positive growth are unchanged.
 - `isoline value`, `isoline.sdk.value` and the terminal interface reject rates outside sensible ranges, as the MCP server already did. `--discount 9` used to be read as 900%, and NaN could reach the JSON output.
+- The local cache no longer grows without limit. Expired snapshots are deleted when a new one is saved.
 
 ## v0.10.0
 

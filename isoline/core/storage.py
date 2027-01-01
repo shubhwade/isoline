@@ -78,8 +78,10 @@ def write(key: str, payload: Any, ttl: int) -> None:
     """Best effort: a read-only home, full disk or damaged file must not fail a scan."""
     data = json.dumps(payload, allow_nan=False)
     try:
+        now = time.time()
         with database() as db:
-            db.execute("INSERT OR REPLACE INTO cache VALUES (?,?,?)", (key, time.time() + ttl, data))
+            db.execute("DELETE FROM cache WHERE expires<=?", (now,))
+            db.execute("INSERT OR REPLACE INTO cache VALUES (?,?,?)", (key, now + ttl, data))
     except (OSError, sqlite3.Error) as exc:
         logger.debug("Cache write skipped: %s", exc)
 

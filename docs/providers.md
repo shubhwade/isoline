@@ -4,6 +4,7 @@
 `%APPDATA%/isoline`, override with `ISOLINE_HOME`). Use `--refresh` to replace a snapshot.
 Yahoo, automatic fallback bundles and FMP expire after 15 minutes. Explicit SEC
 and historic FX quotes expire after one day. Other commands use the original session loader.
+Expired snapshots are deleted the next time one is saved.
 The cache is local and unencrypted. Clear it with `isoline cache clear`.
 
 Choose `--provider auto` (Yahoo with annual US SEC fallback), `yahoo`, `sec` or
