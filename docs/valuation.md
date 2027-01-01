@@ -30,6 +30,10 @@ raises growth by a quarter of its size and subtracts 1 point; **Base** uses your
 8% growth becomes 4% and 10%, and -8% becomes -12% and -6%. The grid varies the discount rate by +/-2
 points and terminal growth by +/-1 point.
 
+Enter rates as decimals, so 9% is `0.09`. The discount rate must be 0 to 1, growth -1 to 1 and
+terminal growth -0.05 to 0.2. Anything else is an error, in the CLI, SDK and TUI alike.
+The MCP server applies the same limits, with growth no lower than -0.5.
+
 ## Reverse DCF
 
 What would a company have to earn in free cash flow to justify a given price? Run

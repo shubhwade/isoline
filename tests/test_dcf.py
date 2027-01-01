@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from isoline.core import dcf
+from isoline.core.validation import InvalidInputError
 
 
 def test_zero_growth_perpetuity_hand_check():
@@ -53,6 +54,13 @@ def test_scenarios_stay_ordered_when_cash_flow_shrinks():
     assert [s.growth for s in r.scenarios] == pytest.approx([-0.12, -0.08, -0.06])
     bear, base, bull = (s.per_share for s in r.scenarios)
     assert bear < base < bull
+
+
+@pytest.mark.parametrize("bad", [{"discount": 9}, {"growth": -1.5}, {"growth": math.nan}, {"terminal": 2}])
+def test_out_of_range_rates_are_rejected(bad):
+    """9 typed for 9% must not be read as 900%."""
+    with pytest.raises(InvalidInputError, match=next(iter(bad))):
+        dcf.run_dcf(_fin([150, 140, 130], [-50, -50, -50]), "X", **bad)
 
 
 def test_no_value_for_negative_fcf_or_missing_data():

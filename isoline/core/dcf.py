@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from isoline.core.labels import is_financial_company, quote, series, share_count
+from isoline.core.validation import bounded_number
 
 DEFAULT_DISCOUNT = 0.10
 DEFAULT_TERMINAL = 0.025
@@ -140,6 +141,9 @@ def run_dcf(
     terminal: float | None = None,
     years: int = DEFAULT_YEARS,
 ) -> DCFResult:
+    discount = None if discount is None else bounded_number(discount, "discount", 0, 1, 0)
+    growth = None if growth is None else bounded_number(growth, "growth", -1, 1, 0)
+    terminal = None if terminal is None else bounded_number(terminal, "terminal", -0.05, 0.2, 0)
     fin = aligned(fin)
     info = fin.get("info") or {}
     price, price_ccy = quote(info)
