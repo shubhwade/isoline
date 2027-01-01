@@ -75,6 +75,17 @@ def test_scan_exports(run, tmp_path, ext) -> None:
         assert json.loads(out.read_text())["ticker"] == "AAA"
 
 
+def test_export_type_is_checked_before_fetching_and_ignores_case(run, tmp_path) -> None:
+    commands = (["scan", "AAA"], ["compare", "AAA", "BBB"], ["screen", "IT"], ["statements", "AAA"], ["peers", "AAA", "BBB"])
+    for command in commands:
+        with patch("isoline.core.scanner.IsolineScanner.scan", side_effect=AssertionError("fetched")):
+            res = run(*command, "--export", "o.pdf")
+        assert res.exit_code == 2 and ".csv" in res.output, (command, res.output)
+    assert not list(tmp_path.glob("o.*"))
+    assert run("scan", "AAA", "--export", "O.XLSX", "--no-report").exit_code == 0
+    assert openpyxl.load_workbook(tmp_path / "O.XLSX").sheetnames
+
+
 def test_scan_json_flag(run) -> None:
     res = run("scan", "AAA", "--json", "--no-report")
     assert res.exit_code == 0 and json.loads(res.output)["ticker"] == "AAA"

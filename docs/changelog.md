@@ -13,6 +13,7 @@
 - `isoline value`, `isoline.sdk.value` and the terminal interface reject rates outside sensible ranges, as the MCP server already did. `--discount 9` used to be read as 900%, and NaN could reach the JSON output.
 - The local cache no longer grows without limit. Expired snapshots are deleted when a new one is saved.
 - `isoline scan` uses the same safe report file names as `compare`: no spaces or `^`, and `.ns` or `.bo` is removed in lowercase too.
+- `--export` checks the file type before downloading anything and ignores case. `report.XLSX` and unsupported types such as `report.pdf` used to be written as JSON. `screen` confirms the saved file for every type.
 
 ## v0.10.0
 

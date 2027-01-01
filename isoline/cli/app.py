@@ -107,6 +107,14 @@ def _file_stem(ticker: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("_") or "report"
 
 
+def _export_type(path: str | None, *allowed: str) -> str:
+    """The lowercase extension of an --export path ('' without one). Runs before any download."""
+    suffix = os.path.splitext(path or "")[1].lower()
+    if path and suffix not in allowed:
+        raise typer.BadParameter(f"--export must end in {', '.join(allowed[:-1])} or {allowed[-1]}")
+    return suffix
+
+
 def _print_notes(*results: ScanResult) -> None:
     for r in results:
         for note in r.notes[:4]:
@@ -351,6 +359,7 @@ def scan(
     Example: isoline scan AAPL --export aapl.xlsx
     """
     ticker = _validate_ticker(ticker)
+    kind = _export_type(export, ".xlsx", ".csv", ".json")
     try:
         from isoline.core.storage import config
 
@@ -361,11 +370,11 @@ def scan(
         else:
             _print_scan(result)
         if export:
-            if export.endswith(".xlsx"):
+            if kind == ".xlsx":
                 from isoline.exporters.excel import ExcelExporter
 
                 ExcelExporter().export(result, export)
-            elif export.endswith(".csv"):
+            elif kind == ".csv":
 
                 with open(export, "w", newline="", encoding="utf-8") as f:
                     writer = safe_csv_writer(f)
@@ -572,6 +581,7 @@ def compare(
     """
     ticker_a = _validate_ticker(ticker_a)
     ticker_b = _validate_ticker(ticker_b)
+    kind = _export_type(export, ".xlsx", ".csv", ".json")
     try:
         scanner = IsolineScanner()
         comparison = scanner.compare(ticker_a, ticker_b)
@@ -579,11 +589,11 @@ def compare(
         _print_compare(comparison)
 
         if export:
-            if export.endswith(".xlsx"):
+            if kind == ".xlsx":
                 from isoline.exporters.excel import ExcelExporter
 
                 ExcelExporter().export_compare(comparison, export)
-            elif export.endswith(".csv"):
+            elif kind == ".csv":
 
                 with open(export, "w", newline="", encoding="utf-8") as f:
                     writer = safe_csv_writer(f)
@@ -682,6 +692,7 @@ def statements(
         raise typer.BadParameter("Use a three-letter currency, e.g. EUR.")
     if period not in ("annual", "quarterly", "ttm"):
         raise typer.BadParameter("Choose annual, quarterly or ttm.")
+    _export_type(export, ".csv", ".json")
     try:
         defaults = config()
         currency = currency or defaults.get("currency")
@@ -717,8 +728,6 @@ def _export_statements(st: typing.Any, path: str, period: str = "annual") -> Non
         with open(path, "w", encoding="utf-8") as handle:
             _json.dump(dataclasses.asdict(st), handle, indent=2)
         return
-    if not path.lower().endswith(".csv"):
-        raise typer.BadParameter("--export must end in .csv or .json")
     with open(path, "w", newline="", encoding="utf-8") as handle:
         writer = safe_csv_writer(handle)
         writer.writerow(["Statement", "Line item", *(f"FY{p[:4]}" if period == "annual" else f"{period} {p}" for p in st.periods), "Computed"])
@@ -852,6 +861,7 @@ def screen(
     from isoline.core.screening import screen_sector
     from isoline.core.validation import InvalidInputError, bounded_number, validate_sector
 
+    kind = _export_type(export, ".xlsx", ".csv", ".json")
     try:
         sector = validate_sector(sector)
         min_piotroski = int(bounded_number(min_piotroski, "--min-piotroski", 0, 9, 6))
@@ -885,11 +895,11 @@ def screen(
     _print_screen(outcome)
 
     if export:
-        if export.endswith(".xlsx"):
+        if kind == ".xlsx":
             from isoline.exporters.excel import ExcelExporter
 
             ExcelExporter().export_screen(results, export)
-        elif export.endswith(".csv"):
+        elif kind == ".csv":
 
             with open(export, "w", newline="", encoding="utf-8") as f:
                 writer = safe_csv_writer(f)
@@ -965,7 +975,7 @@ def screen(
                 import json
 
                 json.dump([r.to_dict() for r in results], handle, indent=2)
-            console.print(f"Saved to {export}")
+        console.print(f"Saved to {export}")
 
     if not report:
         return
@@ -1201,6 +1211,7 @@ def peers(
     from isoline.core.universe import peers as compare_peers
     from isoline.exporters.report import peer_report
 
+    kind = _export_type(export, ".html", ".json", ".csv")
     try:
         result = compare_peers(ticker, members or config().get("peers", {}).get(ticker.upper(), []))
         data = json.dumps(result.to_dict(), indent=2)
@@ -1208,17 +1219,15 @@ def peers(
         rows = [[k, *[d[c] for c in ("value", "n", "q1", "median", "q3", "percentile")]] for k, d in result.distributions.items()]
         if export:
             path = Path(export)
-            if path.suffix == ".html":
+            if kind == ".html":
                 path.write_text(peer_report(result), encoding="utf-8")
-            elif path.suffix == ".json":
+            elif kind == ".json":
                 path.write_text(data, encoding="utf-8")
-            elif path.suffix == ".csv":
+            elif kind == ".csv":
                 with path.open("w", newline="", encoding="utf-8") as handle:
                     writer = safe_csv_writer(handle)
                     writer.writerow(headers)
                     writer.writerows(rows)
-            else:
-                raise typer.BadParameter("Use .html, .json or .csv")
         if json_output:
             typer.echo(data)
             return
