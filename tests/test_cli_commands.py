@@ -57,6 +57,14 @@ def test_scan_default_writes_both_reports_and_opens_browser(run, tmp_path) -> No
     assert "Quality" in res.output
 
 
+@pytest.mark.parametrize(
+    "ticker, stem", [("infy.ns", "infy"), ("Tata Motors", "Tata_Motors"), ("^GSPC", "GSPC"), ("BRK-B", "BRK-B")]
+)
+def test_scan_report_names_are_safe(run, tmp_path, ticker, stem) -> None:
+    assert run("scan", ticker, "--no-open").exit_code == 0
+    assert sorted(p.name for p in tmp_path.glob("*_*")) == [f"{stem}_analysis.xlsx", f"{stem}_dashboard.html"]
+
+
 @pytest.mark.parametrize("ext", ["xlsx", "csv", "json"])
 def test_scan_exports(run, tmp_path, ext) -> None:
     out = tmp_path / f"o.{ext}"

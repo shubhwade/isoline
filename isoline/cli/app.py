@@ -497,7 +497,7 @@ def scan(
 
         # Auto-generate dashboards
         if not json_output and report:
-            ticker_clean = ticker.replace(".NS", "").replace(".BO", "")
+            ticker_clean = _file_stem(ticker)
             excel_path = f"{ticker_clean}_analysis.xlsx"
             html_path = f"{ticker_clean}_dashboard.html"
 
