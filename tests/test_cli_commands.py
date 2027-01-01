@@ -86,6 +86,15 @@ def test_export_type_is_checked_before_fetching_and_ignores_case(run, tmp_path) 
     assert openpyxl.load_workbook(tmp_path / "O.XLSX").sheetnames
 
 
+def test_json_and_export_work_together(run, tmp_path) -> None:
+    for command in (["scan", "AAA"], ["screen", "IT"], ["statements", "AAA"], ["peers", "AAA", "BBB", "CCC"]):
+        out = tmp_path / f"{command[0]}.csv"
+        res = run(*command, "--json", "--export", str(out))
+        assert res.exit_code == 0, (command, res.output)
+        json.loads(res.stdout)  # nothing but JSON on standard output
+        assert "Saved to" in res.stderr and out.stat().st_size > 0, command
+
+
 def test_scan_json_flag(run) -> None:
     res = run("scan", "AAA", "--json", "--no-report")
     assert res.exit_code == 0 and json.loads(res.output)["ticker"] == "AAA"

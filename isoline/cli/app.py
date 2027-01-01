@@ -115,6 +115,11 @@ def _export_type(path: str | None, *allowed: str) -> str:
     return suffix
 
 
+def _print_saved(path: str, json_output: bool = False) -> None:
+    """Confirm an export. With --json it goes to stderr, so stdout stays valid JSON."""
+    (Console(stderr=True) if json_output else console).print(f"Saved to {escape(path)}", soft_wrap=True)
+
+
 def _print_notes(*results: ScanResult) -> None:
     for r in results:
         for note in r.notes[:4]:
@@ -502,7 +507,7 @@ def scan(
             else:
                 with open(export, "w", encoding="utf-8") as handle:
                     handle.write(result.to_json())
-            console.print(f"Saved to {export}")
+            _print_saved(export, json_output)
 
         # Auto-generate dashboards
         if not json_output and report:
@@ -712,10 +717,10 @@ def statements(
         raise typer.Exit(code=1)
     if json_output:
         typer.echo(_json.dumps(dataclasses.asdict(st), indent=2))
-        return
     if export:
         _export_statements(st, export, period)
-        console.print(f"Saved to {export}")
+        _print_saved(export, json_output)
+    if json_output or export:
         return
     _print_statements(st, ticker, period)
 
@@ -891,8 +896,8 @@ def screen(
         import json
 
         typer.echo(json.dumps({"matches": [r.to_dict() for r in results], "skipped": outcome.skipped}))
-        return
-    _print_screen(outcome)
+    else:
+        _print_screen(outcome)
 
     if export:
         if kind == ".xlsx":
@@ -975,9 +980,9 @@ def screen(
                 import json
 
                 json.dump([r.to_dict() for r in results], handle, indent=2)
-        console.print(f"Saved to {export}")
+        _print_saved(export, json_output)
 
-    if not report:
+    if json_output or not report:
         return
     from isoline.exporters.excel import ExcelExporter
     from isoline.exporters.html_dashboard import HtmlDashboardExporter
@@ -1228,6 +1233,7 @@ def peers(
                     writer = safe_csv_writer(handle)
                     writer.writerow(headers)
                     writer.writerows(rows)
+            _print_saved(export, json_output)
         if json_output:
             typer.echo(data)
             return

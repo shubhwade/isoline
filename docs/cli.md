@@ -17,6 +17,8 @@ isoline scan AAPL --json                        # raw JSON to the terminal
 isoline scan AAPL --no-report --no-open         # terminal only, write nothing
 ```
 
+`--json` and `--export` can be combined: the file is written, standard output holds only JSON, and the "Saved to" line goes to standard error. This also applies to `screen`, `statements` and `peers`.
+
 Prints Valuation, Health, Growth and Quality tables, a rule-based summary and a note for every metric that is n/a. By default it also writes `<TICKER>_analysis.xlsx` and `<TICKER>_dashboard.html` to the current folder and opens the HTML in your browser; `--no-report` / `--no-open` turn that off.
 
 ## compare
