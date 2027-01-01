@@ -48,6 +48,13 @@ def test_full_dcf_with_margin_of_safety_and_scenarios():
     assert grid[1][2] == pytest.approx(r.per_share)  # centre cell equals the base case
 
 
+def test_scenarios_stay_ordered_when_cash_flow_shrinks():
+    r = dcf.run_dcf(_fin([150, 140, 130], [-50, -50, -50]), "X", discount=0.10, growth=-0.08, terminal=0.02)
+    assert [s.growth for s in r.scenarios] == pytest.approx([-0.12, -0.08, -0.06])
+    bear, base, bull = (s.per_share for s in r.scenarios)
+    assert bear < base < bull
+
+
 def test_no_value_for_negative_fcf_or_missing_data():
     r = dcf.run_dcf(_fin([10, 10, 10], [-50, -50, -50]), "X", discount=0.10, growth=0.05)
     assert r.per_share is None and any("not positive" in n for n in r.notes)

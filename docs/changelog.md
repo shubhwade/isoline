@@ -8,6 +8,9 @@
 - The website uses one art-directed colour sequence. The light and dark switch is gone.
 - The link preview image matches the new page. `examples/make_og_image.py` renders it, so `make_demo_gif.py` no longer does.
 
+### Fixed
+- DCF scenarios with negative growth were in the wrong order: Bear shrank more slowly than Base, and Bull faster. Bear is now always the weakest case. Results for positive growth are unchanged.
+
 ## v0.10.0
 
 ### Added

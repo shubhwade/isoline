@@ -25,8 +25,9 @@ your assumptions imply. It is **not a price target, a recommendation or investme
 | Per share | Equity value divided by all shares outstanding, including share classes that are not quoted. |
 | Margin of safety | (value per share - price) / value per share, only when price and the estimate are in the same currency. |
 
-Scenarios: **Bear** halves growth and adds 1 point to the discount rate; **Bull** multiplies growth
-by 1.25 and subtracts 1 point; **Base** uses your inputs. The grid varies the discount rate by +/-2
+Scenarios: **Bear** lowers growth by half of its size and adds 1 point to the discount rate; **Bull**
+raises growth by a quarter of its size and subtracts 1 point; **Base** uses your inputs. For example,
+8% growth becomes 4% and 10%, and -8% becomes -12% and -6%. The grid varies the discount rate by +/-2
 points and terminal growth by +/-1 point.
 
 ## Reverse DCF

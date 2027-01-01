@@ -198,8 +198,9 @@ def run_dcf(
         res.price = price
         res.margin_of_safety = (res.per_share - price) / res.per_share
 
-    for name, dg, dd in (("Bear", 0.5, 0.01), ("Base", 1.0, 0.0), ("Bull", 1.25, -0.01)):
-        sg, sr = g * dg, r + dd
+    # Move growth by a share of its size, so that Bear stays below Base when growth is negative.
+    for name, dg, dd in (("Bear", -0.5, 0.01), ("Base", 0.0, 0.0), ("Bull", 0.25, -0.01)):
+        sg, sr = g + abs(g) * dg, r + dd
         eq, _ = _safe_value(base, sr, sg, tg, years)
         res.scenarios.append(Scenario(name, sr, sg, eq, _per_share(eq, shares)))
     rates = [r + d for d in (-0.02, -0.01, 0.0, 0.01, 0.02)]
