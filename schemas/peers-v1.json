@@ -1,0 +1,49 @@
+{
+  "$id": "https://shubhwade.github.io/isoline/schemas/peers-v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "distributions": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Distributions",
+      "type": "object"
+    },
+    "members": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Members",
+      "type": "array"
+    },
+    "periods": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Periods",
+      "type": "object"
+    },
+    "skipped": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Skipped",
+      "type": "object"
+    },
+    "ticker": {
+      "title": "Ticker",
+      "type": "string"
+    }
+  },
+  "required": [
+    "ticker",
+    "members",
+    "distributions",
+    "skipped",
+    "periods"
+  ],
+  "title": "PeerResult",
+  "type": "object"
+}

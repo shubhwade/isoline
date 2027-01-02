@@ -1,0 +1,877 @@
+{
+  "$defs": {
+    "GrowthResult": {
+      "properties": {
+        "fcf_yield": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fcf Yield"
+        },
+        "flag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Flag"
+        },
+        "margin_trend": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Margin Trend"
+        },
+        "pat_cagr_3y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pat Cagr 3Y"
+        },
+        "revenue_cagr_3y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Revenue Cagr 3Y"
+        }
+      },
+      "required": [
+        "revenue_cagr_3y",
+        "pat_cagr_3y",
+        "margin_trend",
+        "fcf_yield",
+        "flag"
+      ],
+      "title": "GrowthResult",
+      "type": "object"
+    },
+    "HealthResult": {
+      "properties": {
+        "altman_z": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Altman Z"
+        },
+        "current_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Current Ratio"
+        },
+        "debt_to_equity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Debt To Equity"
+        },
+        "flag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Flag"
+        },
+        "interest_coverage": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Interest Coverage"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "piotroski_f": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Piotroski F"
+        },
+        "piotroski_signals": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Piotroski Signals",
+          "type": "object"
+        }
+      },
+      "required": [
+        "piotroski_f",
+        "piotroski_signals",
+        "altman_z",
+        "debt_to_equity",
+        "current_ratio",
+        "interest_coverage",
+        "flag",
+        "notes"
+      ],
+      "title": "HealthResult",
+      "type": "object"
+    },
+    "HistoryResult": {
+      "description": "Up to four fiscal years, oldest first. None = not reported (never zero).",
+      "properties": {
+        "currency": {
+          "default": "",
+          "title": "Currency",
+          "type": "string"
+        },
+        "free_cash_flow": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Free Cash Flow",
+          "type": "array"
+        },
+        "net_income": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Net Income",
+          "type": "array"
+        },
+        "operating_cash_flow": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Operating Cash Flow",
+          "type": "array"
+        },
+        "operating_margin": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Operating Margin",
+          "type": "array"
+        },
+        "revenue": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Revenue",
+          "type": "array"
+        },
+        "years": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Years",
+          "type": "array"
+        }
+      },
+      "required": [
+        "years",
+        "revenue",
+        "net_income",
+        "operating_cash_flow",
+        "free_cash_flow",
+        "operating_margin",
+        "currency"
+      ],
+      "title": "HistoryResult",
+      "type": "object"
+    },
+    "QualityResult": {
+      "description": "Profitability, cash-flow and working-capital quality metrics (ratios are fractions).",
+      "properties": {
+        "accruals_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accruals Ratio"
+        },
+        "asset_turnover": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Turnover"
+        },
+        "cash_conversion_cycle_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cash Conversion Cycle Days"
+        },
+        "dio_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dio Days"
+        },
+        "dpo_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dpo Days"
+        },
+        "dso_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dso Days"
+        },
+        "equity_multiplier": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Equity Multiplier"
+        },
+        "fcf": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fcf"
+        },
+        "fcf_margin": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fcf Margin"
+        },
+        "fcf_to_net_income": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fcf To Net Income"
+        },
+        "net_margin": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Net Margin"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "roe": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Roe"
+        },
+        "roic": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Roic"
+        },
+        "share_count_change": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Share Count Change"
+        }
+      },
+      "required": [
+        "net_margin",
+        "asset_turnover",
+        "equity_multiplier",
+        "roe",
+        "roic",
+        "fcf",
+        "fcf_margin",
+        "fcf_to_net_income",
+        "accruals_ratio",
+        "dso_days",
+        "dio_days",
+        "dpo_days",
+        "cash_conversion_cycle_days",
+        "share_count_change",
+        "notes"
+      ],
+      "title": "QualityResult",
+      "type": "object"
+    },
+    "RedFlag": {
+      "properties": {
+        "explanation": {
+          "default": "",
+          "title": "Explanation",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value"
+        }
+      },
+      "required": [
+        "type",
+        "value",
+        "severity",
+        "explanation"
+      ],
+      "title": "RedFlag",
+      "type": "object"
+    },
+    "ScanResult": {
+      "properties": {
+        "analyst_brief": {
+          "title": "Analyst Brief",
+          "type": "string"
+        },
+        "beneish_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Beneish M"
+        },
+        "company": {
+          "title": "Company",
+          "type": "string"
+        },
+        "dcf": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dcf"
+        },
+        "exchange": {
+          "title": "Exchange",
+          "type": "string"
+        },
+        "growth": {
+          "$ref": "#/$defs/GrowthResult"
+        },
+        "health": {
+          "$ref": "#/$defs/HealthResult"
+        },
+        "highest_concern": {
+          "title": "Highest Concern",
+          "type": "string"
+        },
+        "history": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HistoryResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "provenance": {
+          "additionalProperties": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Provenance",
+          "type": "object"
+        },
+        "quality": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QualityResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "red_flags": {
+          "items": {
+            "$ref": "#/$defs/RedFlag"
+          },
+          "title": "Red Flags",
+          "type": "array"
+        },
+        "reporting_currency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reporting Currency"
+        },
+        "scan_duration_ms": {
+          "title": "Scan Duration Ms",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "score_history": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Score History",
+          "type": "array"
+        },
+        "source": {
+          "default": "",
+          "title": "Source",
+          "type": "string"
+        },
+        "statements": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StatementsResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ticker": {
+          "title": "Ticker",
+          "type": "string"
+        },
+        "valuation": {
+          "$ref": "#/$defs/ValuationResult"
+        }
+      },
+      "required": [
+        "ticker",
+        "company",
+        "exchange",
+        "scan_duration_ms",
+        "valuation",
+        "health",
+        "growth",
+        "red_flags",
+        "highest_concern",
+        "analyst_brief",
+        "beneish_m",
+        "schema_version",
+        "notes",
+        "quality",
+        "history",
+        "statements",
+        "dcf",
+        "source",
+        "reporting_currency",
+        "provenance",
+        "score_history"
+      ],
+      "title": "ScanResult",
+      "type": "object"
+    },
+    "StatementLine": {
+      "description": "One line of a financial statement; ``values`` align with the periods, newest first.",
+      "properties": {
+        "computed": {
+          "default": false,
+          "title": "Computed",
+          "type": "boolean"
+        },
+        "group": {
+          "default": "",
+          "title": "Group",
+          "type": "string"
+        },
+        "key": {
+          "default": "",
+          "title": "Key",
+          "type": "string"
+        },
+        "kind": {
+          "default": "item",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "per_share": {
+          "default": false,
+          "title": "Per Share",
+          "type": "boolean"
+        },
+        "sign": {
+          "default": 1,
+          "title": "Sign",
+          "type": "integer"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "values",
+        "kind",
+        "key",
+        "group",
+        "sign",
+        "per_share",
+        "computed"
+      ],
+      "title": "StatementLine",
+      "type": "object"
+    },
+    "StatementsResult": {
+      "description": "Up to four fiscal years of the three statements, newest first.",
+      "properties": {
+        "balance": {
+          "items": {
+            "$ref": "#/$defs/StatementLine"
+          },
+          "title": "Balance",
+          "type": "array"
+        },
+        "cashflow": {
+          "items": {
+            "$ref": "#/$defs/StatementLine"
+          },
+          "title": "Cashflow",
+          "type": "array"
+        },
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "income": {
+          "items": {
+            "$ref": "#/$defs/StatementLine"
+          },
+          "title": "Income",
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "periods": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Periods",
+          "type": "array"
+        }
+      },
+      "required": [
+        "periods",
+        "currency",
+        "income",
+        "balance",
+        "cashflow",
+        "notes"
+      ],
+      "title": "StatementsResult",
+      "type": "object"
+    },
+    "ValuationResult": {
+      "properties": {
+        "ev_ebitda": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ev Ebitda"
+        },
+        "flag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Flag"
+        },
+        "pb_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pb Ratio"
+        },
+        "pe_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pe Ratio"
+        },
+        "vs_sector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Vs Sector"
+        }
+      },
+      "required": [
+        "pe_ratio",
+        "pb_ratio",
+        "ev_ebitda",
+        "vs_sector",
+        "flag"
+      ],
+      "title": "ValuationResult",
+      "type": "object"
+    }
+  },
+  "$id": "https://shubhwade.github.io/isoline/schemas/screen-v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "matches": {
+      "items": {
+        "$ref": "#/$defs/ScanResult"
+      },
+      "title": "Matches",
+      "type": "array"
+    },
+    "skipped": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Skipped",
+      "type": "object"
+    }
+  },
+  "required": [
+    "matches",
+    "skipped"
+  ],
+  "title": "Screen",
+  "type": "object"
+}
